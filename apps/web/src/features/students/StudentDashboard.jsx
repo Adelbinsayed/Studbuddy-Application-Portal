@@ -1,0 +1,145 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Sparkles, User, FileText, CheckCircle2, ShieldCheck, ChevronRight } from 'lucide-react';
+import GlassCard from '../../components/ui/GlassCard';
+import GlassButton from '../../components/ui/GlassButton';
+import VisaInsightPanel from '../../components/ui/VisaInsightPanel';
+import StudentProfileWizard from './StudentProfileWizard';
+import { useStudentProfile, useVisaPrediction } from '../../shared/api/useStudents';
+import { useUniversities } from '../../shared/api/useUniversities';
+import { formatBDT } from '../../shared/utils';
+import { ROUTES } from '../../lib/routes';
+
+export default function StudentDashboard() {
+  const [editingProfile, setEditingProfile] = useState(false);
+  const { data: profile, isLoading } = useStudentProfile();
+  
+  const targetCountry = profile?.preferences?.countries?.[0] || 'Malaysia';
+  const { data: visaPrediction } = useVisaPrediction(targetCountry);
+  const { data: unisResponse } = useUniversities({ country: targetCountry, limit: 3 });
+
+  const recommendedUnis = unisResponse?.data || [];
+
+  // Calculate completion
+  const isProfileComplete = Boolean(profile?.academicHistory?.length > 0 && profile?.englishTest?.score);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#FCFDFB] py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+        <GlassCard className="animate-pulse p-12 text-center">
+          <div className="h-8 bg-gray-200 rounded w-1/3 mx-auto mb-4" />
+          <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto" />
+        </GlassCard>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FCFDFB] py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8">
+      
+      {/* Header Banner */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-brand-border pb-6">
+        <div>
+          <h1 className="font-jakarta font-extrabold text-3xl text-brand-primary">
+            Welcome, {profile?.fullName || 'Student'} 🎓
+          </h1>
+          <p className="font-satoshi text-brand-muted text-sm mt-1">
+            Student Portal • Bangladesh Applicant Gateway
+          </p>
+        </div>
+
+        <GlassButton
+          variant={isProfileComplete ? 'outline' : 'secondary'}
+          onClick={() => setEditingProfile(!editingProfile)}
+        >
+          <User className="w-4 h-4 mr-2" />
+          {editingProfile ? 'Close Wizard' : isProfileComplete ? 'Edit Profile' : 'Complete Profile'}
+        </GlassButton>
+      </div>
+
+      {/* Inline Wizard Modal / Container when toggled */}
+      {editingProfile && (
+        <div className="mb-8 animate-in fade-in">
+          <StudentProfileWizard onComplete={() => setEditingProfile(false)} />
+        </div>
+      )}
+
+      {/* Grid Layout: Profile Summary & Visa Insight */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        {/* Card 1: Profile Status */}
+        <GlassCard className="p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-jakarta font-bold text-lg text-brand-text">Profile Status</h3>
+            <span className="text-xs font-jakarta font-semibold text-brand-primary">
+              {isProfileComplete ? '100% Ready' : 'Incomplete'}
+            </span>
+          </div>
+
+          <div className="w-full bg-brand-bgSubtle h-3 rounded-pill overflow-hidden border border-brand-border">
+            <div
+              className="bg-brand-primary h-full transition-all duration-300"
+              style={{ width: isProfileComplete ? '100%' : '40%' }}
+            />
+          </div>
+
+          <div className="space-y-2 text-xs font-satoshi text-brand-muted">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className={`w-4 h-4 ${profile?.academicHistory?.length ? 'text-emerald-600' : 'text-gray-300'}`} />
+              <span>Academic History: {profile?.academicHistory?.[0]?.level || 'Not added'}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className={`w-4 h-4 ${profile?.englishTest?.score ? 'text-emerald-600' : 'text-gray-300'}`} />
+              <span>English Score: {profile?.englishTest?.type || 'IELTS'} {profile?.englishTest?.score || 'Not added'}</span>
+            </div>
+          </div>
+        </GlassCard>
+
+        {/* Card 2: Visa Prediction Panel */}
+        <div className="md:col-span-2">
+          <VisaInsightPanel visaPrediction={visaPrediction} />
+        </div>
+
+      </div>
+
+      {/* Recommended Universities Section */}
+      <div className="space-y-6 pt-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-jakarta font-extrabold text-2xl text-brand-primary flex items-center gap-2">
+            <Sparkles className="w-6 h-6 text-brand-accent" />
+            Recommended Universities ({targetCountry})
+          </h2>
+          <Link to={ROUTES.UNIVERSITIES} className="text-xs font-satoshi font-semibold text-brand-primary hover:underline">
+            View All Catalog →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {recommendedUnis.map((uni) => (
+            <GlassCard key={uni._id} hoverEffect className="p-6 flex flex-col justify-between">
+              <div>
+                <span className="inline-block px-2.5 py-1 rounded-pill bg-brand-primary/10 text-brand-primary font-jakarta font-semibold text-xs mb-3">
+                  {uni.country}
+                </span>
+                <h3 className="font-jakarta font-bold text-lg text-brand-text mb-2 line-clamp-2">
+                  {uni.name}
+                </h3>
+                <p className="font-satoshi text-xs text-brand-muted line-clamp-2 mb-4 leading-relaxed">
+                  {uni.description}
+                </p>
+              </div>
+
+              <Link to={ROUTES.UNIVERSITY_DETAIL(uni._id)}>
+                <GlassButton variant="primary" size="sm" fullWidth>
+                  Check Match & Apply
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </GlassButton>
+              </Link>
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+
+    </div>
+  );
+}

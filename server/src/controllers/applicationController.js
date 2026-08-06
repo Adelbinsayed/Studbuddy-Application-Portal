@@ -1,0 +1,171 @@
+import { Application } from '../models/Application.js';
+import { Student, User } from '../models/User.js';
+import { University } from '../models/University.js';
+import { Course } from '../models/Course.js';
+import { ApiError } from '../utils/ApiError.js';
+import { successResponse } from '../utils/apiResponse.js';
+import { decideRoute } from '../services/routingService.js';
+import { computeMatchScore } from '../services/matchingService.js';
+
+/**
+ * Submit a new University Application
+ * POST /api/applications
+ */
+export async function createApplication(req, res, next) {
+  try {
+    const { courseId, intake, targetStudentId } = req.body;
+    const submitter = req.user;
+
+    if (!courseId || !intake) {
+      throw new ApiError(400, 'Course ID and Intake season are required');
+    }
+
+    // Determine target student ID (Student self-submitting vs Agent submitting for student lead)
+    let studentId = submitter._id;
+    if (submitter.role === 'agent') {
+      if (!targetStudentId) throw new ApiError(400, 'Target student ID is required for agent submissions');
+      studentId = targetStudentId;
+    }
+
+    const student = await Student.findById(studentId);
+    if (!student) throw new ApiError(404, 'Student profile not found');
+
+    // Validation: Profile must have basic academic history or English test
+    if (!student.academicHistory || student.academicHistory.length === 0) {
+      throw new ApiError(422, 'Student profile is missing academic history. Please complete profile before applying.');
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) throw new ApiError(404, 'Course not found');
+
+    const university = await University.findById(course.university);
+    if (!university) throw new ApiError(404, 'University not found');
+
+    // Compute routePath using core Routing Engine
+    const routePath = decideRoute({
+      submitterRole: submitter.role,
+      university,
+      student,
+    });
+
+    // Compute AI match score snapshot at time of application
+    const matchResult = computeMatchScore(student, course, university);
+
+    // Create Application Document
+    const application = await Application.create({
+      student: student._id,
+      submittedByAgent: submitter.role === 'agent' ? submitter._id : null,
+      university: university._id,
+      course: course._id,
+      intake,
+      routePath,
+      status: 'SUBMITTED',
+      aiMatchScore: matchResult.score,
+      statusHistory: [
+        {
+          status: 'SUBMITTED',
+          changedBy: submitter._id,
+          note: `Application submitted via ${routePath === 'VIA_ADMIN' ? 'Admin Gateway' : 'Direct Gateway'}`,
+          at: new Date(),
+        },
+      ],
+    });
+
+    const populatedApp = await Application.findById(application._id)
+      .populate('university', 'name country city logoUrl')
+      .populate('course', 'name level tuitionPerYear')
+      .populate('student', 'fullName email phone')
+      .lean();
+
+    return successResponse(res, populatedApp, 'Application submitted successfully', 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Get Applications for logged in user (Student or Agent)
+ * GET /api/applications
+ */
+export async function getMyApplications(req, res, next) {
+  try {
+    const user = req.user;
+    const query = {};
+
+    if (user.role === 'student') {
+      query.student = user._id;
+    } else if (user.role === 'agent') {
+      query.submittedByAgent = user._id;
+    }
+
+    const applications = await Application.find(query)
+      .populate('university', 'name country city logoUrl')
+      .populate('course', 'name level tuitionPerYear currency')
+      .populate('student', 'fullName email')
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    return successResponse(res, applications, 'Applications fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Get Application by ID
+ * GET /api/applications/:id
+ */
+export async function getApplicationById(req, res, next) {
+  try {
+    const application = await Application.findById(req.params.id)
+      .populate('university', 'name country city logoUrl description')
+      .populate('course', 'name level tuitionPerYear intakes requirements')
+      .populate('student', 'fullName email phone academicHistory englishTest financials')
+      .populate('statusHistory.changedBy', 'fullName email role')
+      .lean();
+
+    if (!application) throw new ApiError(404, 'Application not found');
+
+    // Data isolation check: Student can only view their application
+    if (req.user.role === 'student' && String(application.student._id) !== String(req.user._id)) {
+      throw new ApiError(403, 'Unauthorized access to this application');
+    }
+
+    return successResponse(res, application, 'Application details fetched');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Upload Document to Application
+ * POST /api/applications/:id/documents
+ */
+export async function uploadApplicationDocument(req, res, next) {
+  try {
+    if (!req.file) throw new ApiError(400, 'No document file uploaded');
+
+    const fileUrl = `/uploads/${req.file.filename}`;
+    const docName = req.body.documentName || req.file.originalname;
+
+    const application = await Application.findByIdAndUpdate(
+      req.params.id,
+      {
+        $push: {
+          documents: {
+            name: docName,
+            fileUrl,
+            uploadedAt: new Date(),
+          },
+        },
+      },
+      { new: true }
+    ).lean();
+
+    if (!application) throw new ApiError(404, 'Application not found');
+
+    return successResponse(res, application, 'Document uploaded successfully');
+  } catch (error) {
+    next(error);
+  }
+}

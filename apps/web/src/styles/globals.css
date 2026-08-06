@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Brand Tokens */
+  --color-primary: #2D2D92;
+  --color-primary-hover: #222275;
+  --color-accent: #FCB940;
+  --color-accent-hover: #e09f29;
+  --color-surface: #FCFDFB;
+  --color-text-main: #081E25;
+  --color-text-muted: #536368;
+  --color-success: #D7E371;
+  --color-alert: #F16C4F;
+
+  /* Glassmorphism Tokens */
+  --glass-bg: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(45, 45, 146, 0.15);
+  --glass-blur: 16px;
+}
+
+/* Glassmorphism Reusable Utility Class */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px 0 rgba(45, 45, 146, 0.08);
+}
+
+/* Smooth Focus Ring */
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4F6F8;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

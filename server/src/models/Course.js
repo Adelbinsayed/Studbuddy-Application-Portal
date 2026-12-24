@@ -27,7 +27,7 @@ const courseSchema = new Schema(
       index: true,
     },
     durationMonths: { type: Number, default: 36 },
-    tuitionPerYear: { type: Number, required: true, index: true }, // in BDT
+    tuitionPerYear: { type: Number, required: true }, // in BDT (indexed below)
     currency: { type: String, default: 'BDT' },
     intakes: [{ type: String }], // e.g. ["January 2026", "September 2026"]
     requirements: {

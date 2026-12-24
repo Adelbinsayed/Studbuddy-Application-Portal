@@ -1,14 +1,22 @@
+import React, { useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { MapPin, BookOpen, GraduationCap, CheckCircle, DollarSign, Calendar, Award, Send } from 'lucide-react';
+import GlassCard from '../../components/ui/GlassCard';
+import GlassButton from '../../components/ui/GlassButton';
+import MatchScorePanel from '../../components/ui/MatchScorePanel';
+import ApplyModal from '../applications/ApplyModal';
 import { useUniversity } from '../../shared/api/useUniversities';
 import { useMatchScore } from '../../shared/api/useStudents';
-import MatchScorePanel from '../../components/ui/MatchScorePanel';
 import { formatBDT } from '../../shared/utils';
 import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES } from '../../lib/routes';
 
 export default function UniversityProfilePage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const user = tokenStorage.getUser();
   const [activeTab, setActiveTab] = useState('courses');
+  const [selectedCourseForApply, setSelectedCourseForApply] = useState(null);
 
   const { data: university, isLoading, isError } = useUniversity(id);
   const sampleCourseId = university?.courses?.[0]?._id;
@@ -32,15 +40,27 @@ export default function UniversityProfilePage() {
         <GlassCard className="p-12">
           <h2 className="font-jakarta font-bold text-2xl text-brand-alert mb-2">University Not Found</h2>
           <p className="font-satoshi text-brand-muted mb-6">The requested university profile is unavailable or inactive.</p>
-          <Link to={ROUTES.UNIVERSITIES}>
-            <GlassButton variant="primary">Back to Search</GlassButton>
-          </Link>
+          <GlassButton variant="primary" onClick={() => navigate(ROUTES.UNIVERSITIES)}>
+            Back to Search
+          </GlassButton>
         </GlassCard>
       </div>
     );
   }
 
   const courses = university.courses || [];
+
+  const handleApplyClick = (course) => {
+    if (!user) {
+      navigate(ROUTES.LOGIN);
+      return;
+    }
+    if (user.role !== 'student') {
+      alert('Only registered student accounts can submit direct university applications.');
+      return;
+    }
+    setSelectedCourseForApply(course);
+  };
 
   return (
     <div className="min-h-screen bg-[#FCFDFB] pb-24">
@@ -156,19 +176,14 @@ export default function UniversityProfilePage() {
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-3 min-w-[200px]">
-                      {user ? (
-                        <Link to={ROUTES.STUDENT_APPLY(course._id)} className="w-full">
-                          <GlassButton variant="secondary" fullWidth>
-                            Apply for Course
-                          </GlassButton>
-                        </Link>
-                      ) : (
-                        <Link to={ROUTES.LOGIN} className="w-full">
-                          <GlassButton variant="primary" fullWidth>
-                            Log In to Apply
-                          </GlassButton>
-                        </Link>
-                      )}
+                      <GlassButton
+                        variant={user ? 'secondary' : 'primary'}
+                        fullWidth
+                        onClick={() => handleApplyClick(course)}
+                      >
+                        <Send className="w-4 h-4 mr-2" />
+                        {user ? 'Apply for Course' : 'Log In to Apply'}
+                      </GlassButton>
                     </div>
                   </div>
                 </GlassCard>
@@ -220,20 +235,38 @@ export default function UniversityProfilePage() {
 
       </section>
 
+      {/* Apply Online Modal */}
+      {selectedCourseForApply && (
+        <ApplyModal
+          course={selectedCourseForApply}
+          university={university}
+          onClose={() => setSelectedCourseForApply(null)}
+          onSuccess={() => {
+            setSelectedCourseForApply(null);
+            alert('🎉 Application submitted successfully! Redirecting to your Applications pipeline...');
+            navigate(ROUTES.STUDENT_APPLICATIONS);
+          }}
+        />
+      )}
+
       {/* Sticky Mobile Apply CTA Bar */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 p-4 bg-brand-surface border-t border-brand-border z-40 shadow-lg">
         {user ? (
-          <Link to={ROUTES.STUDENT_APPLICATIONS}>
-            <GlassButton variant="secondary" fullWidth>
-              Start Application
-            </GlassButton>
-          </Link>
+          <GlassButton
+            variant="secondary"
+            fullWidth
+            onClick={() => handleApplyClick(courses[0])}
+          >
+            Start Application
+          </GlassButton>
         ) : (
-          <Link to={ROUTES.REGISTER}>
-            <GlassButton variant="secondary" fullWidth>
-              Register to Apply Online
-            </GlassButton>
-          </Link>
+          <GlassButton
+            variant="secondary"
+            fullWidth
+            onClick={() => navigate(ROUTES.REGISTER)}
+          >
+            Register to Apply Online
+          </GlassButton>
         )}
       </div>
 

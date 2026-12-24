@@ -5,11 +5,11 @@ import { successResponse, paginatedResponse } from '../utils/apiResponse.js';
 
 /**
  * Get Public University List with Search & Filtering
- * GET /api/universities?country=&level=&minTuition=&maxTuition=&intake=&page=&limit=
+ * GET /api/universities?country=&level=&subject=&minTuition=&maxTuition=&intake=&page=&limit=
  */
 export async function getUniversities(req, res, next) {
   try {
-    const { country, level, minTuition, maxTuition, intake, search, page = 1, limit = 9 } = req.query;
+    const { country, level, subject, minTuition, maxTuition, intake, search, page = 1, limit = 9 } = req.query;
 
     const query = { isActive: true };
 
@@ -25,10 +25,11 @@ export async function getUniversities(req, res, next) {
       ];
     }
 
-    // Filter by course requirements if level/tuition/intake specified
-    if (level || minTuition || maxTuition || intake) {
+    // Filter by course attributes (level, subject, tuition, intake)
+    if (level || subject || minTuition || maxTuition || intake) {
       const courseQuery = {};
       if (level) courseQuery.level = level;
+      if (subject) courseQuery.name = new RegExp(subject, 'i');
       if (intake) courseQuery.intakes = new RegExp(intake, 'i');
       if (minTuition || maxTuition) {
         courseQuery.tuitionPerYear = {};
@@ -51,7 +52,9 @@ export async function getUniversities(req, res, next) {
     // Fetch matching courses count for each university
     const universitiesWithCourses = await Promise.all(
       universities.map(async (uni) => {
-        const courses = await Course.find({ university: uni._id }).lean();
+        const courseSearchQuery = { university: uni._id };
+        if (subject) courseSearchQuery.name = new RegExp(subject, 'i');
+        const courses = await Course.find(courseSearchQuery).lean();
         return { ...uni, courses };
       })
     );

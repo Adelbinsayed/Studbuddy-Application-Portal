@@ -23,10 +23,42 @@ export const ENGLISH_TESTS = ['IELTS', 'TOEFL', 'PTE', 'Duolingo'];
 export const DESTINATIONS = [
   'Malaysia',
   'UK',
-  'USA',
   'Australia',
-  'Canada',
-  'Europe',
+  'New Zealand',
+  'China',
+  'Spain',
+  'Ireland',
+  'South Korea',
+  'Russia',
+  'Japan',
+];
+
+export const SUBJECTS = [
+  'Computer Science & IT',
+  'Software Engineering & AI',
+  'Business & Administration',
+  'Finance & Accounting',
+  'Electrical & Electronic Engineering',
+  'Mechanical Engineering',
+  'Civil Engineering',
+  'Medicine & Public Health',
+  'Cybersecurity & Networking',
+  'Hospitality & Tourism',
+  'Law & Legal Studies',
+  'Graphic Design & Architecture',
+];
+
+export const VISA_COUNTRIES = [
+  { name: 'Malaysia', code: 'Malaysia', flag: '🇲🇾' },
+  { name: 'UK', code: 'UK', flag: '🇬🇧' },
+  { name: 'Australia', code: 'Australia', flag: '🇦🇺' },
+  { name: 'New Zealand', code: 'Newzeland', flag: '🇳🇿' },
+  { name: 'China', code: 'China', flag: '🇨🇳' },
+  { name: 'Spain', code: 'Spain', flag: '🇪🇸' },
+  { name: 'Ireland', code: 'Ireland', flag: '🇮🇪' },
+  { name: 'South Korea', code: 'SouthKorea', flag: '🇰🇷' },
+  { name: 'Russia', code: 'Russia', flag: '🇷🇺' },
+  { name: 'Japan', code: 'Japan', flag: '🇯🇵' },
 ];
 
 export const APPLICATION_STATUS = {

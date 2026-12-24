@@ -1,29 +1,31 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Filter, X, Search, GraduationCap, MapPin, DollarSign, Calendar, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Filter, X, Search, GraduationCap, MapPin, ChevronRight, SlidersHorizontal, BookOpen } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
-import GlassInput from '../../components/ui/GlassInput';
 import { useUniversities } from '../../shared/api/useUniversities';
-import { formatBDT, DESTINATIONS, ACADEMIC_LEVELS } from '../../shared/utils';
+import { formatBDT, DESTINATIONS, SUBJECTS } from '../../shared/utils';
 import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES } from '../../lib/routes';
 
 export default function UniversitySearchPage() {
+  const navigate = useNavigate();
   const user = tokenStorage.getUser();
 
   // Filters State
   const [selectedCountry, setSelectedCountry] = useState('');
   const [selectedLevel, setSelectedLevel] = useState('');
+  const [selectedSubject, setSelectedSubject] = useState('');
   const [maxTuition, setMaxTuition] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
 
   // Fetch Universities via React Query
-  const { data: apiResponse, isLoading, isError } = useUniversities({
+  const { data: apiResponse, isLoading } = useUniversities({
     country: selectedCountry,
     level: selectedLevel,
+    subject: selectedSubject,
     maxTuition: maxTuition ? Number(maxTuition) : undefined,
     search: searchQuery,
     page,
@@ -36,11 +38,14 @@ export default function UniversitySearchPage() {
   const handleClearFilters = () => {
     setSelectedCountry('');
     setSelectedLevel('');
+    setSelectedSubject('');
     setMaxTuition('');
     setSearchQuery('');
     setPage(1);
     setMobileFilterOpen(false);
   };
+
+  const hasActiveFilters = Boolean(selectedCountry || selectedLevel || selectedSubject || maxTuition || searchQuery);
 
   return (
     <div className="min-h-screen bg-[#FCFDFB] pb-16 pt-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -61,7 +66,7 @@ export default function UniversitySearchPage() {
           <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
           <input
             type="text"
-            placeholder="Search by university, city, or country name..."
+            placeholder="Search by university, course name, city, or country..."
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -78,7 +83,7 @@ export default function UniversitySearchPage() {
           onClick={() => setMobileFilterOpen(true)}
         >
           <SlidersHorizontal className="w-5 h-5" />
-          <span>Filters {selectedCountry || selectedLevel || maxTuition ? '• Active' : ''}</span>
+          <span>Filters {hasActiveFilters ? '• Active' : ''}</span>
         </GlassButton>
       </div>
 
@@ -93,14 +98,37 @@ export default function UniversitySearchPage() {
                 <Filter className="w-5 h-5" />
                 Filter Catalog
               </h3>
-              {(selectedCountry || selectedLevel || maxTuition) && (
+              {hasActiveFilters && (
                 <button
                   onClick={handleClearFilters}
-                  className="text-xs font-satoshi text-brand-alert hover:underline"
+                  className="text-xs font-satoshi text-brand-alert hover:underline font-semibold"
                 >
                   Clear all
                 </button>
               )}
+            </div>
+
+            {/* Subject / Field of Study Filter */}
+            <div>
+              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase tracking-wider block mb-2 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-brand-primary" />
+                Subject / Field of Study
+              </label>
+              <select
+                value={selectedSubject}
+                onChange={(e) => {
+                  setSelectedSubject(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-medium text-brand-text focus:border-brand-primary outline-none"
+              >
+                <option value="">All Subjects & Programs</option>
+                {SUBJECTS.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* Destination Country Filter */}
@@ -114,7 +142,7 @@ export default function UniversitySearchPage() {
                   setSelectedCountry(e.target.value);
                   setPage(1);
                 }}
-                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-sm text-brand-text focus:border-brand-primary outline-none"
+                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-medium text-brand-text focus:border-brand-primary outline-none"
               >
                 <option value="">All Destinations</option>
                 {DESTINATIONS.map((dest) => (
@@ -136,12 +164,13 @@ export default function UniversitySearchPage() {
                   setSelectedLevel(e.target.value);
                   setPage(1);
                 }}
-                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-sm text-brand-text focus:border-brand-primary outline-none"
+                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-medium text-brand-text focus:border-brand-primary outline-none"
               >
                 <option value="">All Degree Levels</option>
-                <option value="Bachelor">Bachelor</option>
-                <option value="Master">Master</option>
-                <option value="Diploma">Diploma</option>
+                <option value="Bachelor">Bachelor Degree</option>
+                <option value="Master">Master Degree</option>
+                <option value="Diploma">Diploma Program</option>
+                <option value="Foundation">Foundation</option>
               </select>
             </div>
 
@@ -156,7 +185,7 @@ export default function UniversitySearchPage() {
                   setMaxTuition(e.target.value);
                   setPage(1);
                 }}
-                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-sm text-brand-text focus:border-brand-primary outline-none"
+                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-medium text-brand-text focus:border-brand-primary outline-none"
               >
                 <option value="">Any Budget</option>
                 <option value="500000">Under ৳5 Lac / year</option>
@@ -190,10 +219,10 @@ export default function UniversitySearchPage() {
             <GlassCard className="text-center py-16 px-6">
               <GraduationCap className="w-16 h-16 text-brand-muted mx-auto mb-4 opacity-50" />
               <h3 className="font-jakarta font-bold text-xl text-brand-text mb-2">
-                No Universities Match Your Filters
+                No Universities Match Your Filter Criteria
               </h3>
               <p className="font-satoshi text-brand-muted text-sm max-w-md mx-auto mb-6">
-                Try widening your budget range or clearing search criteria to see available opportunities.
+                Try clearing your subject filter or widening your budget range to see available programs.
               </p>
               <GlassButton variant="secondary" onClick={handleClearFilters}>
                 Clear All Filters
@@ -232,6 +261,9 @@ export default function UniversitySearchPage() {
                         {/* Course & Tuition Summary */}
                         {sampleCourse && (
                           <div className="bg-brand-bgSubtle p-3 rounded-md mb-4 border border-brand-border space-y-1.5 text-xs font-satoshi">
+                            <div className="font-jakarta font-bold text-brand-text line-clamp-1">
+                              {sampleCourse.name}
+                            </div>
                             <div className="flex items-center justify-between">
                               <span className="text-brand-muted">Tuition from:</span>
                               <span className="font-jakarta font-bold text-brand-primary">
@@ -249,22 +281,16 @@ export default function UniversitySearchPage() {
                       </div>
 
                       {/* Card Footer CTA */}
-                      <div className="pt-2 border-t border-brand-border flex items-center justify-between">
-                        {user ? (
-                          <Link to={ROUTES.UNIVERSITY_DETAIL(uni._id)} className="w-full">
-                            <GlassButton variant="primary" size="sm" fullWidth>
-                              View Profile & Apply
-                              <ChevronRight className="w-4 h-4 ml-1" />
-                            </GlassButton>
-                          </Link>
-                        ) : (
-                          <Link to={ROUTES.UNIVERSITY_DETAIL(uni._id)} className="w-full">
-                            <GlassButton variant="outline" size="sm" fullWidth>
-                              View Requirements
-                              <ChevronRight className="w-4 h-4 ml-1" />
-                            </GlassButton>
-                          </Link>
-                        )}
+                      <div className="pt-2 border-t border-brand-border">
+                        <GlassButton
+                          variant="primary"
+                          size="sm"
+                          fullWidth
+                          onClick={() => navigate(ROUTES.UNIVERSITY_DETAIL(uni._id))}
+                        >
+                          View Profile & Apply
+                          <ChevronRight className="w-4 h-4 ml-1" />
+                        </GlassButton>
                       </div>
                     </GlassCard>
                   );
@@ -318,6 +344,22 @@ export default function UniversitySearchPage() {
             {/* Mobile Filter Controls */}
             <div>
               <label className="font-satoshi font-semibold text-xs text-brand-text uppercase block mb-2">
+                Subject / Field of Study
+              </label>
+              <select
+                value={selectedSubject}
+                onChange={(e) => setSelectedSubject(e.target.value)}
+                className="w-full h-[48px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-sm text-brand-text"
+              >
+                <option value="">All Subjects & Programs</option>
+                {SUBJECTS.map((sub) => (
+                  <option key={sub} value={sub}>{sub}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase block mb-2">
                 Destination Country
               </label>
               <select
@@ -342,9 +384,9 @@ export default function UniversitySearchPage() {
                 className="w-full h-[48px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-sm text-brand-text"
               >
                 <option value="">All Degree Levels</option>
-                <option value="Bachelor">Bachelor</option>
-                <option value="Master">Master</option>
-                <option value="Diploma">Diploma</option>
+                <option value="Bachelor">Bachelor Degree</option>
+                <option value="Master">Master Degree</option>
+                <option value="Diploma">Diploma Program</option>
               </select>
             </div>
 

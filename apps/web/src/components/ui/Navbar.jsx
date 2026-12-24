@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, Phone, LogOut, User as UserIcon } from 'lucide-react';
+import { Menu, X, Phone, LogOut, User as UserIcon, ChevronDown, Globe2 } from 'lucide-react';
 import GlassButton from './GlassButton';
 import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES } from '../../lib/routes';
+import { VISA_COUNTRIES } from '../../shared/utils';
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [visaDropdownOpen, setVisaDropdownOpen] = useState(false);
+  const [mobileVisaAccordionOpen, setMobileVisaAccordionOpen] = useState(false);
+
+  const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const user = tokenStorage.getUser();
 
@@ -32,6 +37,17 @@ export default function Navbar() {
     navigate(getDashboardRoute());
   };
 
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setVisaDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   return (
     <header className="sticky top-0 z-50 bg-[#FCFDFB]/90 backdrop-blur-md border-b border-[#E2E8F0] shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -47,16 +63,49 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden md:flex items-center gap-7">
             <Link to={ROUTES.HOME} className="text-brand-text font-satoshi font-medium text-base hover:text-brand-primary transition-colors">
               Home
             </Link>
+            
             <Link to={ROUTES.UNIVERSITIES} className="text-brand-text font-satoshi font-medium text-base hover:text-brand-primary transition-colors">
               Find Universities
             </Link>
-            <Link to={ROUTES.GUIDELINES('Malaysia')} className="text-brand-text font-satoshi font-medium text-base hover:text-brand-primary transition-colors">
-              Visa Guidelines
-            </Link>
+
+            {/* Visa Guidelines Dropdown */}
+            <div className="relative" ref={dropdownRef}>
+              <button
+                onClick={() => setVisaDropdownOpen(!visaDropdownOpen)}
+                className="flex items-center gap-1.5 text-brand-text font-satoshi font-medium text-base hover:text-brand-primary transition-colors py-2 focus:outline-none"
+              >
+                <span>Visa Guidelines</span>
+                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${visaDropdownOpen ? 'rotate-180 text-brand-primary' : ''}`} />
+              </button>
+
+              {visaDropdownOpen && (
+                <div className="absolute top-full left-0 mt-2 w-64 bg-[#FCFDFB] rounded-xl shadow-2xl border border-brand-border p-2 space-y-1 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="px-3 py-1.5 text-[11px] font-jakarta font-bold text-brand-primary uppercase tracking-wider border-b border-brand-border/60 mb-1 flex items-center gap-1.5">
+                    <Globe2 className="w-3.5 h-3.5 text-brand-accent" />
+                    Select Target Country
+                  </div>
+                  
+                  <div className="max-h-[340px] overflow-y-auto divide-y divide-brand-border/30">
+                    {VISA_COUNTRIES.map((country) => (
+                      <Link
+                        key={country.code}
+                        to={ROUTES.GUIDELINES(country.code)}
+                        onClick={() => setVisaDropdownOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-satoshi font-semibold text-brand-text hover:bg-brand-primary/10 hover:text-brand-primary transition-colors"
+                      >
+                        <span className="text-base">{country.flag}</span>
+                        <span>Study in {country.name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <Link to="/services" className="text-brand-text font-satoshi font-medium text-base hover:text-brand-primary transition-colors">
               Services
             </Link>
@@ -134,32 +183,53 @@ export default function Navbar() {
                 </button>
               </div>
 
-              <nav className="flex flex-col gap-4">
+              <nav className="flex flex-col gap-2">
                 <Link
                   to={ROUTES.HOME}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-3 px-4 rounded-md font-satoshi font-medium text-lg text-brand-text hover:bg-brand-bgSubtle"
+                  className="py-2.5 px-4 rounded-md font-satoshi font-medium text-base text-brand-text hover:bg-brand-bgSubtle"
                 >
                   Home
                 </Link>
                 <Link
                   to={ROUTES.UNIVERSITIES}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-3 px-4 rounded-md font-satoshi font-medium text-lg text-brand-text hover:bg-brand-bgSubtle"
+                  className="py-2.5 px-4 rounded-md font-satoshi font-medium text-base text-brand-text hover:bg-brand-bgSubtle"
                 >
                   Find Universities
                 </Link>
-                <Link
-                  to={ROUTES.GUIDELINES('Malaysia')}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-3 px-4 rounded-md font-satoshi font-medium text-lg text-brand-text hover:bg-brand-bgSubtle"
-                >
-                  Visa Guidelines
-                </Link>
+
+                {/* Mobile Visa Guidelines Accordion */}
+                <div>
+                  <button
+                    onClick={() => setMobileVisaAccordionOpen(!mobileVisaAccordionOpen)}
+                    className="w-full flex items-center justify-between py-2.5 px-4 rounded-md font-satoshi font-medium text-base text-brand-text hover:bg-brand-bgSubtle"
+                  >
+                    <span>Visa Guidelines</span>
+                    <ChevronDown className={`w-4 h-4 transition-transform ${mobileVisaAccordionOpen ? 'rotate-180 text-brand-primary' : ''}`} />
+                  </button>
+
+                  {mobileVisaAccordionOpen && (
+                    <div className="pl-6 pr-2 py-2 space-y-1 bg-brand-bgSubtle/60 rounded-lg border border-brand-border/40 mt-1">
+                      {VISA_COUNTRIES.map((country) => (
+                        <Link
+                          key={country.code}
+                          to={ROUTES.GUIDELINES(country.code)}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center gap-2.5 py-2 px-3 rounded-md font-satoshi text-xs font-semibold text-brand-text hover:text-brand-primary"
+                        >
+                          <span>{country.flag}</span>
+                          <span>Study in {country.name}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <Link
                   to="/services"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-3 px-4 rounded-md font-satoshi font-medium text-lg text-brand-text hover:bg-brand-bgSubtle"
+                  className="py-2.5 px-4 rounded-md font-satoshi font-medium text-base text-brand-text hover:bg-brand-bgSubtle"
                 >
                   Services
                 </Link>
@@ -167,7 +237,7 @@ export default function Navbar() {
                 {user && (
                   <button
                     onClick={handleNavigateDashboard}
-                    className="w-full text-left py-3 px-4 rounded-md font-satoshi font-bold text-lg text-brand-primary bg-brand-primary/10"
+                    className="w-full text-left py-3 px-4 rounded-md font-satoshi font-bold text-base text-brand-primary bg-brand-primary/10 mt-2"
                   >
                     My Dashboard ({user.role})
                   </button>

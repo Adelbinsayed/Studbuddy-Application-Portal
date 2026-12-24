@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Sparkles, User, FileText, CheckCircle2, ShieldCheck, ChevronRight } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Sparkles, User, CheckCircle2, ChevronRight } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import VisaInsightPanel from '../../components/ui/VisaInsightPanel';
 import StudentProfileWizard from './StudentProfileWizard';
 import { useStudentProfile, useVisaPrediction } from '../../shared/api/useStudents';
 import { useUniversities } from '../../shared/api/useUniversities';
-import { formatBDT } from '../../shared/utils';
 import { ROUTES } from '../../lib/routes';
 
 export default function StudentDashboard() {
+  const navigate = useNavigate();
   const [editingProfile, setEditingProfile] = useState(false);
   const { data: profile, isLoading } = useStudentProfile();
   
@@ -129,12 +129,15 @@ export default function StudentDashboard() {
                 </p>
               </div>
 
-              <Link to={ROUTES.UNIVERSITY_DETAIL(uni._id)}>
-                <GlassButton variant="primary" size="sm" fullWidth>
-                  Check Match & Apply
-                  <ChevronRight className="w-4 h-4 ml-1" />
-                </GlassButton>
-              </Link>
+              <GlassButton
+                variant="primary"
+                size="sm"
+                fullWidth
+                onClick={() => navigate(ROUTES.UNIVERSITY_DETAIL(uni._id))}
+              >
+                Check Match & Apply
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </GlassButton>
             </GlassCard>
           ))}
         </div>

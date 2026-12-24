@@ -3,19 +3,11 @@
  * Platform-agnostic (React Native and Web ready).
  */
 
-/**
- * Formats a number into Bangladeshi Taka (BDT ৳)
- * @param {number} amount - Amount in BDT
- * @returns {string} Formatted string e.g. "৳1,50,000"
- */
 export function formatBDT(amount) {
   if (amount === undefined || amount === null || isNaN(amount)) return '৳0';
   return `৳${new Intl.NumberFormat('en-BD').format(amount)}`;
 }
 
-/**
- * Supported Academic Levels in Bangladesh
- */
 export const ACADEMIC_LEVELS = [
   'SSC',
   'HSC',
@@ -26,26 +18,49 @@ export const ACADEMIC_LEVELS = [
   'Diploma',
 ];
 
-/**
- * Supported English Proficiency Tests
- */
 export const ENGLISH_TESTS = ['IELTS', 'TOEFL', 'PTE', 'Duolingo'];
 
-/**
- * Priority Destinations for StudyBuddy
- */
 export const DESTINATIONS = [
   'Malaysia',
   'UK',
-  'USA',
   'Australia',
-  'Canada',
-  'Europe',
+  'New Zealand',
+  'China',
+  'Spain',
+  'Ireland',
+  'South Korea',
+  'Russia',
+  'Japan',
 ];
 
-/**
- * Application Status Constants
- */
+export const SUBJECTS = [
+  'Computer Science & IT',
+  'Software Engineering & AI',
+  'Business & Administration',
+  'Finance & Accounting',
+  'Electrical & Electronic Engineering',
+  'Mechanical Engineering',
+  'Civil Engineering',
+  'Medicine & Public Health',
+  'Cybersecurity & Networking',
+  'Hospitality & Tourism',
+  'Law & Legal Studies',
+  'Graphic Design & Architecture',
+];
+
+export const VISA_COUNTRIES = [
+  { name: 'Malaysia', code: 'Malaysia', flag: '🇲🇾' },
+  { name: 'UK', code: 'UK', flag: '🇬🇧' },
+  { name: 'Australia', code: 'Australia', flag: '🇦🇺' },
+  { name: 'New Zealand', code: 'Newzeland', flag: '🇳🇿' },
+  { name: 'China', code: 'China', flag: '🇨🇳' },
+  { name: 'Spain', code: 'Spain', flag: '🇪🇸' },
+  { name: 'Ireland', code: 'Ireland', flag: '🇮🇪' },
+  { name: 'South Korea', code: 'SouthKorea', flag: '🇰🇷' },
+  { name: 'Russia', code: 'Russia', flag: '🇷🇺' },
+  { name: 'Japan', code: 'Japan', flag: '🇯🇵' },
+];
+
 export const APPLICATION_STATUS = {
   SUBMITTED: 'SUBMITTED',
   UNDER_REVIEW: 'UNDER_REVIEW',

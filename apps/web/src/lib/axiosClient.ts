@@ -5,7 +5,7 @@ import { tokenStorage } from './tokenStorage';
  * Platform-agnostic Axios HTTP Client Config
  */
 export const axiosClient = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   headers: {
     'Content-Type': 'application/json',
   },

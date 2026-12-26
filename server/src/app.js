@@ -19,6 +19,7 @@ import messageRoutes from './routes/messageRoutes.js';
 import serviceRoutes from './routes/serviceRoutes.js';
 
 import { errorHandler } from './middlewares/errorHandler.js';
+import { env } from './config/env.js';
 
 export const app = express();
 
@@ -28,8 +29,17 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 // 2. NoSQL Injection Prevention
 app.use(mongoSanitize());
 
-// 3. CORS Configuration
-app.use(cors({ origin: true, credentials: true }));
+// 3. CORS Configuration (restrict to CLIENT_URL in production when provided)
+const allowedOrigins = env.CLIENT_URL
+  ? env.CLIENT_URL.split(',').map((o) => o.trim()).filter(Boolean)
+  : null;
+
+app.use(
+  cors({
+    origin: allowedOrigins ? (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)) : true,
+    credentials: true,
+  })
+);
 
 // 4. Body Parsing
 app.use(express.json({ limit: '10mb' }));

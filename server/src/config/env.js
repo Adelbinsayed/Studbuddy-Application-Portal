@@ -18,6 +18,7 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   ADMIN_EMAIL: z.string().email().default('admin@studybuddy.com'),
   ADMIN_PASSWORD: z.string().min(6).default('AdminPass123!'),
+  CLIENT_URL: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -145,6 +145,17 @@ export async function uploadApplicationDocument(req, res, next) {
   try {
     if (!req.file) throw new ApiError(400, 'No document file uploaded');
 
+    const existingApp = await Application.findById(req.params.id).lean();
+    if (!existingApp) throw new ApiError(404, 'Application not found');
+
+    // Ownership check: only the owning student, submitting agent, or admin can upload documents
+    if (req.user.role === 'student' && String(existingApp.student) !== String(req.user._id)) {
+      throw new ApiError(403, 'Unauthorized to upload documents to this application');
+    }
+    if (req.user.role === 'agent' && String(existingApp.submittedByAgent) !== String(req.user._id)) {
+      throw new ApiError(403, 'Unauthorized to upload documents to this application');
+    }
+
     const fileUrl = `/uploads/${req.file.filename}`;
     const docName = req.body.documentName || req.file.originalname;
 
@@ -161,8 +172,6 @@ export async function uploadApplicationDocument(req, res, next) {
       },
       { new: true }
     ).lean();
-
-    if (!application) throw new ApiError(404, 'Application not found');
 
     return successResponse(res, application, 'Document uploaded successfully');
   } catch (error) {

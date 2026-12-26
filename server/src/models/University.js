@@ -48,6 +48,12 @@ const universitySchema = new Schema(
         default: 'VIA_ADMIN',
       },
     },
+    pendingRoutingRequest: {
+      studentSubmissionRoute: { type: String, enum: ['DIRECT_TO_UNIVERSITY', 'VIA_ADMIN'] },
+      agentSubmissionRoute: { type: String, enum: ['DIRECT_TO_UNIVERSITY', 'VIA_ADMIN'] },
+      requestedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      requestedAt: { type: Date },
+    },
     contactUserIds: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     isActive: { type: Boolean, default: true, index: true },
   },

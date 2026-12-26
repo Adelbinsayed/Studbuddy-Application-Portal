@@ -25,3 +25,33 @@ export function decideRoute({ submitterRole, university = {}, student = {} }) {
   // Default for student submissions
   return universityRouting.studentSubmissionRoute || 'VIA_ADMIN';
 }
+
+/**
+ * Allowed application pipeline status transitions.
+ * Prevents skipping critical stages (e.g., ENROLLED before OFFER_RECEIVED).
+ */
+export const ALLOWED_STATUS_TRANSITIONS = {
+  SUBMITTED: ['UNDER_REVIEW', 'DOCS_REQUESTED', 'REJECTED', 'WITHDRAWN'],
+  UNDER_REVIEW: ['DOCS_REQUESTED', 'OFFER_RECEIVED', 'REJECTED', 'WITHDRAWN'],
+  DOCS_REQUESTED: ['UNDER_REVIEW', 'OFFER_RECEIVED', 'REJECTED', 'WITHDRAWN'],
+  OFFER_RECEIVED: ['ACCEPTED', 'REJECTED', 'VISA_STAGE', 'WITHDRAWN'],
+  ACCEPTED: ['VISA_STAGE', 'ENROLLED', 'WITHDRAWN'],
+  VISA_STAGE: ['ENROLLED', 'REJECTED', 'WITHDRAWN'],
+  REJECTED: [],
+  ENROLLED: [],
+  WITHDRAWN: [],
+};
+
+/**
+ * Validates whether an application can transition from currentStatus to nextStatus.
+ *
+ * @param {string} currentStatus
+ * @param {string} nextStatus
+ * @returns {boolean}
+ */
+export function isValidStatusTransition(currentStatus, nextStatus) {
+  if (!currentStatus || !nextStatus) return false;
+  if (currentStatus === nextStatus) return true;
+  const allowed = ALLOWED_STATUS_TRANSITIONS[currentStatus] || [];
+  return allowed.includes(nextStatus);
+}

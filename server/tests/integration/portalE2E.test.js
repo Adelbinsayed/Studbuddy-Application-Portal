@@ -46,6 +46,7 @@ function matchFilter(item, filter = {}) {
     if (k === '$or') return v.some((sub) => matchFilter(item, sub));
     if (v instanceof RegExp) return v.test(String(item[k] ?? ''));
     if (v && typeof v === 'object' && '$in' in v) return v.$in.map(String).includes(String(item[k]));
+    if (v && typeof v === 'object' && '$ne' in v) return String(item[k]) !== String(v.$ne);
     return String(item[k]) === String(v);
   });
 }
@@ -275,8 +276,9 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     const melbAdminToken = melbAdminLogin.json.data.accessToken;
 
     const melbInboxBefore = await api('/api/university-portal/applications', { token: melbAdminToken });
-    // KNOWN BUG CONFIRMED: VIA_ADMIN app in SUBMITTED status leaks to University Inbox before Admin forwards it!
-    expect(melbInboxBefore.json.data).toHaveLength(1);
+    // VIA_ADMIN app in SUBMITTED status must NOT appear in University Inbox until Admin forwards it
+    expect(melbInboxBefore.status).toBe(200);
+    expect(melbInboxBefore.json.data).toHaveLength(0);
 
     // 7. Super Admin forwards Melbourne application to University
     const fwdRes = await api(`/api/admin/applications/${viaAdminApp.json.data._id}/forward-to-university`, {
@@ -286,13 +288,41 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     expect(fwdRes.status).toBe(200);
     expect(fwdRes.json.data.status).toBe('UNDER_REVIEW');
 
-    // 8. UM University Admin logs in and issues an Offer Letter for the DIRECT application
+    // Melbourne University Admin now sees the forwarded application
+    const melbInboxAfter = await api('/api/university-portal/applications', { token: melbAdminToken });
+    expect(melbInboxAfter.status).toBe(200);
+    expect(melbInboxAfter.json.data).toHaveLength(1);
+
+    // Cross-university IDOR check: Melbourne Admin cannot modify UM's application (403)
+    const idorRes = await api(`/api/university-portal/applications/${directApp.json.data._id}/status`, {
+      method: 'PATCH',
+      token: melbAdminToken,
+      body: { status: 'UNDER_REVIEW' },
+    });
+    expect(idorRes.status).toBe(403);
+
+    // 8. UM University Admin logs in; invalid jump SUBMITTED -> ENROLLED is blocked (422)
     const umAdminLogin = await api('/api/auth/login', {
       method: 'POST',
       body: { email: 'admissions.malaysia@university.test', password: 'UniAdmin123!' },
     });
     expect(umAdminLogin.status).toBe(200);
     const umAdminToken = umAdminLogin.json.data.accessToken;
+
+    const invalidJump = await api(`/api/university-portal/applications/${directApp.json.data._id}/status`, {
+      method: 'PATCH',
+      token: umAdminToken,
+      body: { status: 'ENROLLED' },
+    });
+    expect(invalidJump.status).toBe(422);
+
+    // Valid flow: SUBMITTED -> UNDER_REVIEW -> OFFER_RECEIVED
+    const reviewRes = await api(`/api/university-portal/applications/${directApp.json.data._id}/status`, {
+      method: 'PATCH',
+      token: umAdminToken,
+      body: { status: 'UNDER_REVIEW' },
+    });
+    expect(reviewRes.status).toBe(200);
 
     const offerRes = await api(`/api/university-portal/applications/${directApp.json.data._id}/offer-letter`, {
       method: 'POST',

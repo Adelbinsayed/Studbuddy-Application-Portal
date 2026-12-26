@@ -3,28 +3,48 @@ import { University } from '../models/University.js';
 import { ApiError } from '../utils/ApiError.js';
 import { successResponse } from '../utils/apiResponse.js';
 import { triggerCommissionEntry } from '../services/commissionService.js';
+import { isValidStatusTransition } from '../services/routingService.js';
+
+/**
+ * Ensures university staff can only access/modify applications belonging to their own university
+ * and cannot act on unforwarded VIA_ADMIN applications.
+ */
+function assertUniversityAccess(app, user) {
+  if (user.role === 'university') {
+    if (!user.university) {
+      throw new ApiError(403, 'No university linked to staff account');
+    }
+    if (String(app.university) !== String(user.university)) {
+      throw new ApiError(403, 'Unauthorized access to another university application');
+    }
+    if (app.routePath === 'VIA_ADMIN' && app.status === 'SUBMITTED') {
+      throw new ApiError(403, 'Application is pending Super Admin verification before university review');
+    }
+  }
+}
 
 /**
  * Get Applications routed to authenticated University Staff's university
  * GET /api/university-portal/applications
- * STRICT DATA ISOLATION: Staff only see applications for THEIR university!
+ * STRICT DATA ISOLATION: Staff only see applications for THEIR university,
+ * and VIA_ADMIN applications remain hidden until forwarded by Admin.
  */
 export async function getUniversityInbox(req, res, next) {
   try {
     const user = req.user;
-    
-    // Find staff's university ID or default to first university for showcase staff
-    let uniId = user.university;
-    if (!uniId) {
-      const firstUni = await University.findOne({ isActive: true });
-      if (firstUni) uniId = firstUni._id;
-    }
+    const uniId = user.university || (user.role === 'admin' ? req.query.universityId : null);
 
     if (!uniId) {
-      return successResponse(res, [], 'No university linked to staff account');
+      throw new ApiError(403, 'No university linked to staff account');
     }
 
-    const query = { university: uniId };
+    const query = {
+      university: uniId,
+      $or: [
+        { routePath: 'DIRECT_TO_UNIVERSITY' },
+        { status: { $ne: 'SUBMITTED' } },
+      ],
+    };
 
     const applications = await Application.find(query)
       .populate('course', 'name level tuitionPerYear currency')
@@ -50,6 +70,12 @@ export async function updateApplicationStatus(req, res, next) {
 
     const app = await Application.findById(req.params.id);
     if (!app) throw new ApiError(404, 'Application not found');
+
+    assertUniversityAccess(app, req.user);
+
+    if (!isValidStatusTransition(app.status, status)) {
+      throw new ApiError(422, `Invalid status transition from ${app.status} to ${status}`);
+    }
 
     const oldStatus = app.status;
     app.status = status;
@@ -88,6 +114,12 @@ export async function issueOfferLetter(req, res, next) {
 
     const app = await Application.findById(req.params.id);
     if (!app) throw new ApiError(404, 'Application not found');
+
+    assertUniversityAccess(app, req.user);
+
+    if (!isValidStatusTransition(app.status, 'OFFER_RECEIVED')) {
+      throw new ApiError(422, `Cannot issue offer letter from status ${app.status}`);
+    }
 
     app.offerLetter = {
       fileUrl,
@@ -128,20 +160,33 @@ export async function issueOfferLetter(req, res, next) {
 export async function updateRoutingSettings(req, res, next) {
   try {
     const { studentSubmissionRoute, agentSubmissionRoute } = req.body;
-    
-    let uniId = req.user.university;
-    if (!uniId) {
-      const firstUni = await University.findOne({ isActive: true });
-      if (firstUni) uniId = firstUni._id;
-    }
+    const uniId = req.user.university || (req.user.role === 'admin' ? req.body.universityId : null);
 
-    if (!uniId) throw new ApiError(404, 'No university linked to staff account');
+    if (!uniId) throw new ApiError(403, 'No university linked to staff account');
+
+    // Only Admin can mutate routing switches directly; University submits a request (FR-RTE-02)
+    if (req.user.role === 'university') {
+      const university = await University.findByIdAndUpdate(
+        uniId,
+        {
+          pendingRoutingRequest: {
+            studentSubmissionRoute: studentSubmissionRoute || 'VIA_ADMIN',
+            agentSubmissionRoute: agentSubmissionRoute || 'VIA_ADMIN',
+            requestedBy: req.user._id,
+            requestedAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+      return successResponse(res, university, 'Routing change request submitted for Admin confirmation');
+    }
 
     const university = await University.findByIdAndUpdate(
       uniId,
       {
         'routing.studentSubmissionRoute': studentSubmissionRoute || 'VIA_ADMIN',
         'routing.agentSubmissionRoute': agentSubmissionRoute || 'VIA_ADMIN',
+        pendingRoutingRequest: null,
       },
       { new: true }
     );

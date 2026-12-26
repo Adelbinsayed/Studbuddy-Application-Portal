@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import http from 'http';
 import crypto from 'crypto';
-import { REAL_UNIVERSITIES, buildRandomStudents } from '../../src/seeds/seedRealData.js';
+import { REAL_UNIVERSITIES, SPECIFIED_FIVE_UNI_ADMINS, buildRandomStudents } from '../../src/seeds/seedRealData.js';
 
 // --- Lightweight In-Memory Store for Mongoose Models (runs without external mongod) ---
 const store = {
@@ -160,27 +160,35 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
       }
     }
 
-    // 2. Seed 25 Students (Bachelor & Master)
-    const students = buildRandomStudents();
+    // 2. Seed 100 Students (Bachelor & Master)
+    const students = buildRandomStudents(100);
     for (const s of students) {
       store.users.push({ _id: genId(), role: 'student', status: 'active', _plainPassword: 'StudentPass123!', ...s });
     }
 
-    // 3. Seed 6 University Admins (3 DIRECT, 3 VIA_ADMIN) + 1 Super Admin
-    const uniIndices = [0, 2, 4, 6, 8, 10];
-    for (const idx of uniIndices) {
-      const uni = store.universities[idx];
-      const slug = uni.country.toLowerCase().replace(/\s+/g, '');
+    // 3. Seed 5 Specified VIA_ADMIN University Admins + 1 DIRECT UM Admin + 1 Super Admin
+    for (const spec of SPECIFIED_FIVE_UNI_ADMINS) {
+      const uni = store.universities.find((u) => u.name === spec.uniName);
       store.users.push({
         _id: genId(),
-        email: `admissions.${slug}@university.test`,
+        email: spec.email,
         role: 'university',
         status: 'active',
-        fullName: `${uni.name} Admissions Admin`,
+        fullName: spec.fullName,
         university: uni._id,
         _plainPassword: 'UniAdmin123!',
       });
     }
+    const umUniForStaff = store.universities.find((u) => u.name === 'University of Malaya (UM)');
+    store.users.push({
+      _id: genId(),
+      email: 'admissions.malaysia@university.test',
+      role: 'university',
+      status: 'active',
+      fullName: 'UM Admissions Admin',
+      university: umUniForStaff._id,
+      _plainPassword: 'UniAdmin123!',
+    });
 
     store.users.push({
       _id: genId(),
@@ -214,22 +222,22 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     return { status: res.status, json };
   }
 
-  it('verifies seeded catalog has 12 universities across 6 countries and 25 students', async () => {
-    expect(store.universities).toHaveLength(12);
-    expect(store.courses).toHaveLength(24);
-    expect(store.users.filter((u) => u.role === 'student')).toHaveLength(25);
+  it('verifies seeded catalog has 60 universities across 6 countries and 100 students', async () => {
+    expect(store.universities).toHaveLength(60);
+    expect(store.courses).toHaveLength(120);
+    expect(store.users.filter((u) => u.role === 'student')).toHaveLength(100);
     expect(store.users.filter((u) => u.role === 'university')).toHaveLength(6);
 
-    const res = await api('/api/universities?country=Malaysia');
+    const res = await api('/api/universities?country=Malaysia&limit=10');
     expect(res.status).toBe(200);
-    expect(res.json.data).toHaveLength(2);
+    expect(res.json.data).toHaveLength(10);
   });
 
   it('runs Student -> AI Match/Visa -> Application -> Admin Forward -> University Offer flow', async () => {
     // 1. Student #1 logs in
     const stuLogin = await api('/api/auth/login', {
       method: 'POST',
-      body: { email: 'student1@studybuddy.test', password: 'StudentPass123!' },
+      body: { email: 'student1@studybuddy.com', password: 'StudentPass123!' },
     });
     expect(stuLogin.status).toBe(200);
     const stuToken = stuLogin.json.data.accessToken;
@@ -285,7 +293,7 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     // 6. Check Melbourne University Admin Inbox BEFORE Super Admin forwards VIA_ADMIN app
     const melbAdminLogin = await api('/api/auth/login', {
       method: 'POST',
-      body: { email: 'admissions.australia@university.test', password: 'UniAdmin123!' },
+      body: { email: 'uni_melbourne@studybuddy.com', password: 'UniAdmin123!' },
     });
     expect(melbAdminLogin.status).toBe(200);
     const melbAdminToken = melbAdminLogin.json.data.accessToken;
@@ -369,8 +377,8 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     const analyticsRes = await api('/api/admin/analytics', { token: adminToken });
     expect(analyticsRes.status).toBe(200);
     expect(analyticsRes.json.data.totalApplications).toBe(2);
-    expect(analyticsRes.json.data.totalUniversities).toBe(12);
-    expect(analyticsRes.json.data.totalStudents).toBe(25);
+    expect(analyticsRes.json.data.totalUniversities).toBe(60);
+    expect(analyticsRes.json.data.totalStudents).toBe(100);
     expect(analyticsRes.json.data.byStatus.ACCEPTED).toBe(1);
   });
 });

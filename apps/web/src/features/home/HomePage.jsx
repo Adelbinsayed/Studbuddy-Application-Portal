@@ -194,11 +194,11 @@ export default function HomePage() {
 
       {/* 5. Footer CTA Banner */}
       <section className="max-w-6xl mx-auto px-4 mb-20 w-full">
-        <GlassCard className="bg-brand-primary text-brand-surface p-10 sm:p-14 text-center space-y-6 shadow-xl">
+        <GlassCard variant="solid-primary" className="p-10 sm:p-14 text-center space-y-6">
           <h2 className="font-jakarta font-extrabold text-3xl sm:text-4xl text-white max-w-2xl mx-auto">
             Ready to Begin Your Higher Education Abroad?
           </h2>
-          <p className="font-satoshi text-gray-200 text-base max-w-xl mx-auto">
+          <p className="font-satoshi text-white/85 text-base max-w-xl mx-auto">
             Register your profile in 2 minutes. Our AI matching engine will calculate your compatibility with partner universities.
           </p>
           <div className="pt-4">

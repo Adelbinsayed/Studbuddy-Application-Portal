@@ -109,6 +109,12 @@ export default function Navbar() {
             <Link to="/services" className="text-brand-text font-satoshi font-medium text-base hover:text-brand-primary transition-colors">
               Services
             </Link>
+
+            {user?.role === 'student' && (
+              <Link to={ROUTES.STUDENT_APPLICATIONS} className="text-brand-text font-satoshi font-medium text-base hover:text-brand-primary transition-colors">
+                My Applications
+              </Link>
+            )}
           </nav>
 
           {/* Desktop Right CTAs */}
@@ -233,6 +239,15 @@ export default function Navbar() {
                 >
                   Services
                 </Link>
+                {user?.role === 'student' && (
+                  <Link
+                    to={ROUTES.STUDENT_APPLICATIONS}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-2.5 px-4 rounded-md font-satoshi font-medium text-base text-brand-text hover:bg-brand-bgSubtle"
+                  >
+                    My Applications
+                  </Link>
+                )}
 
                 {user && (
                   <button

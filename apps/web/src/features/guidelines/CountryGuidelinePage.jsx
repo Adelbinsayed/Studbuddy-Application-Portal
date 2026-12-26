@@ -386,7 +386,7 @@ export default function CountryGuidelinePage() {
           {steps.map((item) => {
             const Icon = item.icon;
             return (
-              <GlassCard key={item.step} className="p-6 sm:p-8 relative overflow-hidden border-l-4 border-l-brand-primary">
+              <GlassCard key={item.step} className="p-6 sm:p-8 relative overflow-hidden">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                   <div className="w-12 h-12 rounded-xl bg-brand-primary text-white font-jakarta font-extrabold text-lg flex items-center justify-center shrink-0 shadow-md">
                     {item.step}

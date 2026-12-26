@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Gift, FileText, CheckCircle2, SlidersHorizontal, ExternalLink, Settings, X, AlertTriangle } from 'lucide-react';
+import { Gift, FileText, CheckCircle2, SlidersHorizontal, ExternalLink, Settings, X, AlertTriangle, Inbox } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import StatusBadge from '../../components/ui/StatusBadge';
+import EmptyState from '../../components/ui/EmptyState';
 import GlassInput from '../../components/ui/GlassInput';
 import {
   useUniversityInbox,
@@ -93,6 +94,32 @@ export default function UniversityInboxPage() {
         </GlassButton>
       </div>
 
+      {/* Admissions Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <GlassCard className="p-5">
+          <div className="text-xs font-satoshi text-brand-muted uppercase font-bold tracking-wider mb-1">
+            Total Routed Applications
+          </div>
+          <div className="font-jakarta font-extrabold text-3xl text-brand-primary">{applications.length}</div>
+        </GlassCard>
+        <GlassCard className="p-5">
+          <div className="text-xs font-satoshi text-brand-muted uppercase font-bold tracking-wider mb-1">
+            Pending Admissions Review
+          </div>
+          <div className="font-jakarta font-extrabold text-3xl text-amber-600">
+            {applications.filter((a) => ['SUBMITTED', 'UNDER_REVIEW', 'DOCS_REQUESTED'].includes(a.status)).length}
+          </div>
+        </GlassCard>
+        <GlassCard className="p-5">
+          <div className="text-xs font-satoshi text-brand-muted uppercase font-bold tracking-wider mb-1">
+            Offers Issued
+          </div>
+          <div className="font-jakarta font-extrabold text-3xl text-emerald-700">
+            {applications.filter((a) => ['OFFER_RECEIVED', 'ACCEPTED', 'ENROLLED'].includes(a.status)).length}
+          </div>
+        </GlassCard>
+      </div>
+
       {/* Loading Skeletons */}
       {isLoading && (
         <GlassCard className="animate-pulse p-12 text-center">
@@ -103,14 +130,12 @@ export default function UniversityInboxPage() {
 
       {/* Empty State */}
       {!isLoading && applications.length === 0 && (
-        <GlassCard className="p-16 text-center space-y-4">
-          <FileText className="w-16 h-16 text-brand-muted mx-auto opacity-40" />
-          <h3 className="font-jakarta font-bold text-xl text-brand-text">
-            No Applications Pending Review
-          </h3>
-          <p className="font-satoshi text-brand-muted text-sm max-w-md mx-auto">
-            Applications submitted by Bangladeshi students and agent partners will appear in this inbox.
-          </p>
+        <GlassCard className="p-6">
+          <EmptyState
+            icon={Inbox}
+            title="No Applications Pending Review"
+            description="Applications routed directly to your university or forwarded by StudyBuddy Super Admin will appear here."
+          />
         </GlassCard>
       )}
 

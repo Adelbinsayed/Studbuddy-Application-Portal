@@ -82,6 +82,7 @@ export default function LoginPage() {
             <GlassInput
               label="User ID / Email"
               type="text"
+              autoComplete="username"
               placeholder="e.g. Sadmin or student"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -91,7 +92,8 @@ export default function LoginPage() {
             <GlassInput
               label="Password"
               type="password"
-              placeholder="••••••••"
+              autoComplete="current-password"
+              placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -109,8 +111,9 @@ export default function LoginPage() {
             </GlassButton>
           </form>
 
-          {/* Quick Demo Credentials Box */}
-          <div className="mt-6 p-4 bg-brand-bgSubtle rounded-xl border border-brand-border space-y-2">
+          {/* Quick Demo Credentials Box (Dev only) */}
+          {import.meta.env.DEV && (
+            <div className="mt-6 p-4 bg-brand-bgSubtle rounded-xl border border-brand-border space-y-2">
             <span className="font-jakarta font-bold text-xs text-brand-primary block uppercase tracking-wider">
               Quick Demo Accounts (Click to Fill):
             </span>
@@ -152,6 +155,7 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+          )}
 
           <div className="mt-6 pt-4 border-t border-brand-border text-center">
             <p className="font-satoshi text-sm text-brand-muted">

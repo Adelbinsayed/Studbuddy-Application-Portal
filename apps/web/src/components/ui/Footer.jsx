@@ -39,12 +39,12 @@ export default function Footer() {
               Top Destinations
             </h4>
             <ul className="flex flex-col gap-2.5 font-satoshi text-sm text-gray-300">
-              <li><Link to={ROUTES.UNIVERSITIES} className="hover:text-brand-accent transition-colors">Study in Malaysia</Link></li>
-              <li><Link to={ROUTES.UNIVERSITIES} className="hover:text-brand-accent transition-colors">Study in UK</Link></li>
-              <li><Link to={ROUTES.UNIVERSITIES} className="hover:text-brand-accent transition-colors">Study in USA</Link></li>
-              <li><Link to={ROUTES.UNIVERSITIES} className="hover:text-brand-accent transition-colors">Study in Australia</Link></li>
-              <li><Link to={ROUTES.UNIVERSITIES} className="hover:text-brand-accent transition-colors">Study in Canada</Link></li>
-              <li><Link to={ROUTES.UNIVERSITIES} className="hover:text-brand-accent transition-colors">Study in Europe</Link></li>
+              <li><Link to={`${ROUTES.UNIVERSITIES}?country=Malaysia`} className="hover:text-brand-accent transition-colors">Study in Malaysia</Link></li>
+              <li><Link to={`${ROUTES.UNIVERSITIES}?country=Australia`} className="hover:text-brand-accent transition-colors">Study in Australia</Link></li>
+              <li><Link to={`${ROUTES.UNIVERSITIES}?country=China`} className="hover:text-brand-accent transition-colors">Study in China</Link></li>
+              <li><Link to={`${ROUTES.UNIVERSITIES}?country=South Korea`} className="hover:text-brand-accent transition-colors">Study in South Korea</Link></li>
+              <li><Link to={`${ROUTES.UNIVERSITIES}?country=Hungary`} className="hover:text-brand-accent transition-colors">Study in Hungary</Link></li>
+              <li><Link to={`${ROUTES.UNIVERSITIES}?country=Lithuania`} className="hover:text-brand-accent transition-colors">Study in Lithuania</Link></li>
             </ul>
           </div>
 
@@ -90,8 +90,8 @@ export default function Footer() {
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-400 font-satoshi gap-4">
           <p>© {new Date().getFullYear()} StudyBuddy. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <span className="hover:text-white cursor-pointer">Privacy Policy</span>
-            <span className="hover:text-white cursor-pointer">Terms of Service</span>
+            <Link to={ROUTES.GUIDELINES('Malaysia')} className="hover:text-white transition-colors">Privacy Policy</Link>
+            <Link to={ROUTES.GUIDELINES('Australia')} className="hover:text-white transition-colors">Terms of Service</Link>
           </div>
         </div>
       </div>

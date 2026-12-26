@@ -3,17 +3,20 @@ import { ShieldCheck, Send, CheckCircle2, UserCheck, DollarSign, History, Filter
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import StatusBadge from '../../components/ui/StatusBadge';
+import EmptyState from '../../components/ui/EmptyState';
 import AddUniversityModal from './AddUniversityModal';
 import AddCourseModal from './AddCourseModal';
 import { useUniversities } from '../../shared/api/useUniversities';
 import {
   useAdminApplications,
   useForwardApplication,
+  useForwardToStudent,
   usePendingAccounts,
   useApproveAccount,
   useAdminCommissions,
   useApproveCommission,
   useAuditLogs,
+  useAdminAnalytics,
 } from '../../shared/api/useAdmin';
 import { formatBDT } from '../../shared/utils';
 
@@ -27,11 +30,13 @@ export default function AdminDashboard() {
   const { data: pendingAccounts = [], isLoading: accountsLoading } = usePendingAccounts();
   const { data: commissions = [], isLoading: commsLoading } = useAdminCommissions();
   const { data: auditLogs = [], isLoading: logsLoading } = useAuditLogs();
+  const { data: analytics } = useAdminAnalytics();
   const { data: unisResponse, refetch: refetchUnis } = useUniversities({ limit: 50 });
 
   const universities = unisResponse?.data || [];
 
   const forwardMutation = useForwardApplication();
+  const forwardToStudentMutation = useForwardToStudent();
   const approveAccountMutation = useApproveAccount();
   const approveCommMutation = useApproveCommission();
 
@@ -67,11 +72,12 @@ export default function AdminDashboard() {
       
       {/* Header */}
       <div className="border-b border-brand-border pb-6">
-        <h1 className="font-jakarta font-extrabold text-3xl text-brand-primary">
-          Super Admin Control Center ⚙️
+        <h1 className="font-jakarta font-extrabold text-3xl text-brand-primary flex items-center gap-2.5">
+          <ShieldCheck className="w-8 h-8 text-brand-accent shrink-0" />
+          <span>Super Admin Control Center</span>
         </h1>
         <p className="font-satoshi text-brand-muted text-sm mt-1">
-          System oversight • Central Inbox • Account approvals • Commission payout authority • Audit logs
+          System oversight • {analytics?.totalStudents ?? 0} Students • {analytics?.totalUniversities ?? universities.length} Universities • Central Inbox & Audit Logs
         </p>
       </div>
 
@@ -144,6 +150,13 @@ export default function AdminDashboard() {
           </div>
 
           <GlassCard className="p-0 overflow-hidden shadow-lg border-brand-border">
+            {applications.length === 0 ? (
+              <EmptyState
+                icon={Send}
+                title="No Applications in Central Inbox"
+                description="Applications submitted by students and agents across all partner universities will appear here for oversight and forwarding."
+              />
+            ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left font-satoshi text-sm">
                 <thead className="bg-brand-bgSubtle border-b border-brand-border font-jakarta font-bold text-xs text-brand-primary uppercase tracking-wider">
@@ -181,8 +194,20 @@ export default function AdminDashboard() {
                             <Send className="w-3.5 h-3.5 mr-1" />
                             Forward to Uni
                           </GlassButton>
+                        ) : app.routePath === 'VIA_ADMIN' && app.status === 'OFFER_RECEIVED' ? (
+                          <GlassButton
+                            variant="primary"
+                            size="sm"
+                            onClick={() => forwardToStudentMutation.mutate({ id: app._id })}
+                          >
+                            <Send className="w-3.5 h-3.5 mr-1" />
+                            Forward to Student
+                          </GlassButton>
                         ) : (
-                          <span className="text-xs font-semibold text-emerald-700">Forwarded ✅</span>
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Forwarded
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -190,6 +215,7 @@ export default function AdminDashboard() {
                 </tbody>
               </table>
             </div>
+            )}
           </GlassCard>
         </div>
       )}
@@ -296,6 +322,13 @@ export default function AdminDashboard() {
       {/* TAB 4: AUDIT LOG TABLE */}
       {activeTab === 'audit' && (
         <GlassCard className="p-0 overflow-hidden shadow-lg border-brand-border">
+          {auditLogs.length === 0 ? (
+            <EmptyState
+              icon={History}
+              title="No Audit Events Recorded Yet"
+              description="Admin actions such as forwarding applications, approving partner accounts, and payout decisions will appear here."
+            />
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left font-satoshi text-xs">
               <thead className="bg-brand-bgSubtle border-b border-brand-border font-jakarta font-bold text-[11px] text-brand-primary uppercase tracking-wider">
@@ -320,6 +353,7 @@ export default function AdminDashboard() {
               </tbody>
             </table>
           </div>
+          )}
         </GlassCard>
       )}
 

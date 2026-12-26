@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Filter, X, Search, GraduationCap, MapPin, ChevronRight, SlidersHorizontal, BookOpen } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
@@ -10,11 +10,18 @@ import { ROUTES } from '../../lib/routes';
 
 export default function UniversitySearchPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const user = tokenStorage.getUser();
 
   // Filters State
-  const [selectedCountry, setSelectedCountry] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState(searchParams.get('country') || '');
   const [selectedLevel, setSelectedLevel] = useState('');
+
+  useEffect(() => {
+    const paramCountry = searchParams.get('country') || '';
+    setSelectedCountry(paramCountry);
+    setPage(1);
+  }, [searchParams]);
   const [selectedSubject, setSelectedSubject] = useState('');
   const [maxTuition, setMaxTuition] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -198,7 +205,8 @@ export default function UniversitySearchPage() {
         </aside>
 
         {/* Right Content Area: Results Grid */}
-        <main className="md:col-span-3">
+        {/* Main Results Grid */}
+        <section className="md:col-span-3" aria-label="University search results">
           
           {/* Loading Skeletons */}
           {isLoading && (
@@ -324,7 +332,7 @@ export default function UniversitySearchPage() {
             </>
           )}
 
-        </main>
+        </section>
       </div>
 
       {/* Mobile Filter Bottom-Sheet Drawer */}

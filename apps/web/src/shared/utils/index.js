@@ -21,14 +21,16 @@ export const ACADEMIC_LEVELS = [
 export const ENGLISH_TESTS = ['IELTS', 'TOEFL', 'PTE', 'Duolingo'];
 
 export const DESTINATIONS = [
-  'Malaysia',
-  'UK',
   'Australia',
-  'New Zealand',
+  'Malaysia',
   'China',
+  'South Korea',
+  'Hungary',
+  'Lithuania',
+  'UK',
+  'New Zealand',
   'Spain',
   'Ireland',
-  'South Korea',
   'Russia',
   'Japan',
 ];

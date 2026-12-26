@@ -1,22 +1,26 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Sparkles, User, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Sparkles, User, CheckCircle2, ChevronRight, GraduationCap, FileText } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
+import StatusBadge from '../../components/ui/StatusBadge';
+import EmptyState from '../../components/ui/EmptyState';
 import VisaInsightPanel from '../../components/ui/VisaInsightPanel';
 import StudentProfileWizard from './StudentProfileWizard';
 import { useStudentProfile, useVisaPrediction } from '../../shared/api/useStudents';
 import { useUniversities } from '../../shared/api/useUniversities';
+import { useApplications } from '../../shared/api/useApplications';
 import { ROUTES } from '../../lib/routes';
 
 export default function StudentDashboard() {
   const navigate = useNavigate();
   const [editingProfile, setEditingProfile] = useState(false);
   const { data: profile, isLoading } = useStudentProfile();
+  const { data: applications = [] } = useApplications();
   
   const targetCountry = profile?.preferences?.countries?.[0] || 'Malaysia';
   const { data: visaPrediction } = useVisaPrediction(targetCountry);
-  const { data: unisResponse } = useUniversities({ country: targetCountry, limit: 3 });
+  const { data: unisResponse } = useUniversities({ country: targetCountry, limit: 6 });
 
   const recommendedUnis = unisResponse?.data || [];
 
@@ -40,21 +44,30 @@ export default function StudentDashboard() {
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-brand-border pb-6">
         <div>
-          <h1 className="font-jakarta font-extrabold text-3xl text-brand-primary">
-            Welcome, {profile?.fullName || 'Student'} 🎓
+          <h1 className="font-jakarta font-extrabold text-3xl text-brand-primary flex items-center gap-2.5">
+            <GraduationCap className="w-8 h-8 text-brand-accent shrink-0" />
+            <span>Welcome, {profile?.fullName || 'Student'}</span>
           </h1>
           <p className="font-satoshi text-brand-muted text-sm mt-1">
             Student Portal • Bangladesh Applicant Gateway
           </p>
         </div>
 
-        <GlassButton
-          variant={isProfileComplete ? 'outline' : 'secondary'}
-          onClick={() => setEditingProfile(!editingProfile)}
-        >
-          <User className="w-4 h-4 mr-2" />
-          {editingProfile ? 'Close Wizard' : isProfileComplete ? 'Edit Profile' : 'Complete Profile'}
-        </GlassButton>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to={ROUTES.STUDENT_APPLICATIONS}>
+            <GlassButton variant="outline">
+              <FileText className="w-4 h-4 mr-2" />
+              My Applications ({applications.length})
+            </GlassButton>
+          </Link>
+          <GlassButton
+            variant={isProfileComplete ? 'outline' : 'secondary'}
+            onClick={() => setEditingProfile(!editingProfile)}
+          >
+            <User className="w-4 h-4 mr-2" />
+            {editingProfile ? 'Close Wizard' : isProfileComplete ? 'Edit Profile' : 'Complete Profile'}
+          </GlassButton>
+        </div>
       </div>
 
       {/* Inline Wizard Modal / Container when toggled */}
@@ -102,8 +115,54 @@ export default function StudentDashboard() {
 
       </div>
 
+      {/* Active Applications Snapshot */}
+      <GlassCard className="p-6 space-y-4">
+        <div className="flex items-center justify-between border-b border-brand-border pb-3">
+          <h2 className="font-jakarta font-bold text-xl text-brand-primary flex items-center gap-2">
+            <FileText className="w-5 h-5 text-brand-accent" />
+            My Applications ({applications.length})
+          </h2>
+          <Link to={ROUTES.STUDENT_APPLICATIONS} className="text-xs font-satoshi font-semibold text-brand-primary hover:underline">
+            View Pipeline →
+          </Link>
+        </div>
+
+        {applications.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No Applications Submitted Yet"
+            description="Browse partner universities, check your AI match score, and submit your first application."
+            action={
+              <Link to={ROUTES.UNIVERSITIES}>
+                <GlassButton variant="primary" size="sm">
+                  Explore Universities
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </GlassButton>
+              </Link>
+            }
+            className="py-6"
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {applications.slice(0, 4).map((app) => (
+              <Link
+                key={app._id}
+                to={ROUTES.STUDENT_APPLICATION_DETAIL(app._id)}
+                className="p-4 rounded-xl border border-brand-border bg-brand-bgSubtle/60 hover:border-brand-primary transition-colors flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="font-jakarta font-bold text-sm text-brand-text truncate">{app.course?.name || 'Course Application'}</div>
+                  <div className="font-satoshi text-xs text-brand-muted truncate">{app.university?.name} • {app.intake}</div>
+                </div>
+                <StatusBadge status={app.status} />
+              </Link>
+            ))}
+          </div>
+        )}
+      </GlassCard>
+
       {/* Recommended Universities Section */}
-      <div className="space-y-6 pt-4">
+      <div className="space-y-6 pt-2">
         <div className="flex items-center justify-between">
           <h2 className="font-jakarta font-extrabold text-2xl text-brand-primary flex items-center gap-2">
             <Sparkles className="w-6 h-6 text-brand-accent" />
@@ -114,7 +173,7 @@ export default function StudentDashboard() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className={`grid grid-cols-1 gap-6 ${recommendedUnis.length <= 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
           {recommendedUnis.map((uni) => (
             <GlassCard key={uni._id} hoverEffect className="p-6 flex flex-col justify-between">
               <div>

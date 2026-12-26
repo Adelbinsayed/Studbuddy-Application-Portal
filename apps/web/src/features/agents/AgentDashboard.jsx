@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Users, DollarSign, Plus, CheckCircle2, Clock, X, ArrowUpRight } from 'lucide-react';
+import { Users, DollarSign, Plus, CheckCircle2, Clock, X, ArrowUpRight, Building2 } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import GlassInput from '../../components/ui/GlassInput';
 import StatusBadge from '../../components/ui/StatusBadge';
+import EmptyState from '../../components/ui/EmptyState';
 import AddStudentLeadModal from './AddStudentLeadModal';
 import {
   useAgentLeads,
@@ -54,8 +55,9 @@ export default function AgentDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-border pb-6">
         <div>
-          <h1 className="font-jakarta font-extrabold text-3xl text-brand-primary">
-            {user?.agencyName || user?.fullName || 'Agency'} Partner Dashboard 🏢
+          <h1 className="font-jakarta font-extrabold text-3xl text-brand-primary flex items-center gap-2.5">
+            <Building2 className="w-8 h-8 text-brand-accent shrink-0" />
+            <span>{user?.agencyName || user?.fullName || 'Agency'} Partner Dashboard</span>
           </h1>
           <p className="font-satoshi text-brand-muted text-sm mt-1">
             Student Lead CRM, Application Submissions & Commission Payout Ledger
@@ -137,9 +139,17 @@ export default function AgentDashboard() {
       {activeTab === 'leads' && (
         <GlassCard className="p-0 overflow-hidden shadow-lg border-brand-border">
           {leads.length === 0 ? (
-            <div className="p-12 text-center text-brand-muted font-satoshi text-sm">
-              No student leads registered yet. Click "Add Student Lead" above to start managing applications.
-            </div>
+            <EmptyState
+              icon={Users}
+              title="No Student Leads Registered Yet"
+              description="Add your first student lead to track academic profiles, submit university applications, and earn commissions on offers."
+              action={
+                <GlassButton variant="secondary" size="sm" onClick={() => setAddLeadModalOpen(true)}>
+                  <Plus className="w-4 h-4 mr-1.5" />
+                  Add First Student Lead
+                </GlassButton>
+              }
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left font-satoshi text-sm">

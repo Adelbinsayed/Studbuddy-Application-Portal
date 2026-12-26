@@ -5,6 +5,7 @@ import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import StatusBadge from '../../components/ui/StatusBadge';
 import StatusTimeline from '../../components/ui/StatusTimeline';
+import MessageThreadBox from '../../components/ui/MessageThreadBox';
 import { useApplication, useRespondToOffer } from '../../shared/api/useApplications';
 import { formatBDT } from '../../shared/utils';
 import { ROUTES } from '../../lib/routes';
@@ -164,6 +165,9 @@ export default function ApplicationDetailPage() {
           ))}
         </div>
       </GlassCard>
+
+      {/* Threaded Messaging */}
+      <MessageThreadBox applicationId={app._id} />
 
     </div>
   );

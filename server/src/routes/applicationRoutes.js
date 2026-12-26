@@ -7,6 +7,7 @@ import {
   respondToOffer,
 } from '../controllers/applicationController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
+import { rbacMiddleware } from '../middlewares/rbacMiddleware.js';
 import { uploadDocument } from '../middlewares/uploadMiddleware.js';
 
 const router = Router();
@@ -14,10 +15,10 @@ const router = Router();
 // Protect all application routes with JWT auth
 router.use(authMiddleware);
 
-router.post('/', createApplication);
-router.get('/', getMyApplications);
+router.post('/', rbacMiddleware('student', 'agent'), createApplication);
+router.get('/', rbacMiddleware('student', 'agent'), getMyApplications);
 router.get('/:id', getApplicationById);
-router.post('/:id/documents', uploadDocument.single('file'), uploadApplicationDocument);
-router.patch('/:id/respond-offer', respondToOffer);
+router.post('/:id/documents', rbacMiddleware('student', 'agent', 'admin'), uploadDocument.single('file'), uploadApplicationDocument);
+router.patch('/:id/respond-offer', rbacMiddleware('student'), respondToOffer);
 
 export default router;

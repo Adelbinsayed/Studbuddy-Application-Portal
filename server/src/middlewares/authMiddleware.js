@@ -27,6 +27,10 @@ export async function authMiddleware(req, res, next) {
       throw new ApiError(403, 'Account has been suspended. Please contact support.');
     }
 
+    if (user.status === 'pending') {
+      throw new ApiError(403, 'Account is pending Super Admin approval.');
+    }
+
     req.user = user;
     next();
   } catch (error) {

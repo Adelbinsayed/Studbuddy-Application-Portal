@@ -29,7 +29,15 @@ export async function getUniversities(req, res, next) {
     if (level || subject || minTuition || maxTuition || intake) {
       const courseQuery = {};
       if (level) courseQuery.level = level;
-      if (subject) courseQuery.name = new RegExp(subject, 'i');
+      if (subject) {
+        const keywords = subject
+          .split(/[\s,&/]+/)
+          .map((w) => w.trim())
+          .filter((w) => w.length >= 2 && !['and', 'of', 'in', 'the'].includes(w.toLowerCase()));
+        if (keywords.length > 0) {
+          courseQuery.name = new RegExp(keywords.join('|'), 'i');
+        }
+      }
       if (intake) courseQuery.intakes = new RegExp(intake, 'i');
       if (minTuition || maxTuition) {
         courseQuery.tuitionPerYear = {};
@@ -53,7 +61,16 @@ export async function getUniversities(req, res, next) {
     const universitiesWithCourses = await Promise.all(
       universities.map(async (uni) => {
         const courseSearchQuery = { university: uni._id };
-        if (subject) courseSearchQuery.name = new RegExp(subject, 'i');
+        if (level) courseSearchQuery.level = level;
+        if (subject) {
+          const keywords = subject
+            .split(/[\s,&/]+/)
+            .map((w) => w.trim())
+            .filter((w) => w.length >= 2 && !['and', 'of', 'in', 'the'].includes(w.toLowerCase()));
+          if (keywords.length > 0) {
+            courseSearchQuery.name = new RegExp(keywords.join('|'), 'i');
+          }
+        }
         const courses = await Course.find(courseSearchQuery).lean();
         return { ...uni, courses };
       })

@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck, GraduationCap, Award, Building2, ChevronRight, Globe2, Calendar, MapPin, Sparkles } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
-import { ROUTES } from '../../lib/routes';
+import { ROUTES, getDashboardRoute } from '../../lib/routes';
+import { tokenStorage } from '../../lib/tokenStorage';
 import { DESTINATIONS } from '../../shared/utils';
 
 export default function HomePage() {
+  const user = tokenStorage.getUser();
+  const isLoggedIn = Boolean(user && tokenStorage.getAccessToken());
   return (
     <div className="flex flex-col min-h-screen bg-[#FCFDFB]">
       
@@ -29,9 +32,9 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
-            <Link to={ROUTES.REGISTER} className="w-full sm:w-auto">
+            <Link to={isLoggedIn ? getDashboardRoute(user.role) : ROUTES.REGISTER} className="w-full sm:w-auto">
               <GlassButton variant="secondary" size="lg" fullWidth>
-                Apply Online Now
+                {isLoggedIn ? 'Go to My Dashboard' : 'Apply Online Now'}
                 <ChevronRight className="w-5 h-5 ml-1" />
               </GlassButton>
             </Link>
@@ -87,12 +90,12 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {[
-            { country: 'Malaysia', highlight: 'Fast 3-Week Pass', cost: '৳3.5L – ৳5L / yr', badge: 'High Visa Success' },
-            { country: 'UK', highlight: '2-Yr Post Study Work', cost: '৳14L – ৳18L / yr', badge: 'January Intake' },
-            { country: 'USA', highlight: 'STEM OPT 3 Years', cost: '৳15L – ৳22L / yr', badge: 'Assistantships' },
-            { country: 'Australia', highlight: 'Subclass 500 Visa', cost: '৳16L – ৳24L / yr', badge: 'High Employability' },
-            { country: 'Canada', highlight: 'PGWP Available', cost: '৳14L – ৳20L / yr', badge: 'PR Pathway' },
-            { country: 'Europe', highlight: 'English Taught', cost: '৳8L – ৳14L / yr', badge: 'EU Job Seeker' },
+            { country: 'Malaysia', guideCode: 'Malaysia', highlight: 'Fast 3-Week Pass', cost: '৳5.4L – ৳15.6L / yr', badge: 'High Visa Success' },
+            { country: 'Australia', guideCode: 'Australia', highlight: 'Subclass 500 Visa', cost: '৳36.5L – ৳41.0L / yr', badge: 'High Employability' },
+            { country: 'China', guideCode: 'China', highlight: 'CSC Scholarships', cost: '৳4.8L – ৳7.8L / yr', badge: 'Top STEM Hubs' },
+            { country: 'South Korea', guideCode: 'SouthKorea', highlight: 'D-2 Student Visa', cost: '৳8.2L – ৳11.4L / yr', badge: 'Tech & Research' },
+            { country: 'Hungary', guideCode: 'Hungary', highlight: 'Stipendium Hungaricum', cost: '৳6.5L – ৳9.1L / yr', badge: 'EU Schengen' },
+            { country: 'Lithuania', guideCode: 'Lithuania', highlight: 'Affordable EU Degrees', cost: '৳4.6L – ৳6.8L / yr', badge: 'EU Job Seeker' },
           ].map((dest) => (
             <GlassCard key={dest.country} hoverEffect className="p-6 flex flex-col justify-between">
               <div>
@@ -112,12 +115,12 @@ export default function HomePage() {
               </div>
 
               <div className="flex gap-2">
-                <Link to={ROUTES.GUIDELINES(dest.country)} className="flex-1">
+                <Link to={ROUTES.GUIDELINES(dest.guideCode)} className="flex-1">
                   <GlassButton variant="outline" size="sm" fullWidth>
                     Visa Guide
                   </GlassButton>
                 </Link>
-                <Link to={`${ROUTES.UNIVERSITIES}?country=${dest.country}`} className="flex-1">
+                <Link to={`${ROUTES.UNIVERSITIES}?country=${encodeURIComponent(dest.country)}`} className="flex-1">
                   <GlassButton variant="primary" size="sm" fullWidth>
                     View Unis
                   </GlassButton>
@@ -202,9 +205,9 @@ export default function HomePage() {
             Register your profile in 2 minutes. Our AI matching engine will calculate your compatibility with partner universities.
           </p>
           <div className="pt-4">
-            <Link to={ROUTES.REGISTER}>
+            <Link to={isLoggedIn ? ROUTES.UNIVERSITIES : ROUTES.REGISTER}>
               <GlassButton variant="secondary" size="lg">
-                Create Free Account Now
+                {isLoggedIn ? 'Explore Partner Universities' : 'Create Free Account Now'}
                 <ChevronRight className="w-5 h-5 ml-1" />
               </GlassButton>
             </Link>

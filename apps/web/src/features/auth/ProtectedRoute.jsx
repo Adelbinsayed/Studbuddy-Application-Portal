@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { tokenStorage } from '../../lib/tokenStorage';
-import { ROUTES } from '../../lib/routes';
+import { ROUTES, getDashboardRoute } from '../../lib/routes';
 
 /**
  * Protected Route Guard Component
@@ -16,7 +16,7 @@ export default function ProtectedRoute({ allowedRoles = [] }) {
   }
 
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    return <Navigate to={ROUTES.HOME} replace />;
+    return <Navigate to={getDashboardRoute(user.role)} replace />;
   }
 
   return <Outlet />;

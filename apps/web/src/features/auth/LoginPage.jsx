@@ -1,18 +1,25 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import GlassInput from '../../components/ui/GlassInput';
 import { axiosClient } from '../../lib/axiosClient';
 import { tokenStorage } from '../../lib/tokenStorage';
-import { ROUTES } from '../../lib/routes';
+import { ROUTES, getDashboardRoute } from '../../lib/routes';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const existingUser = tokenStorage.getUser();
+  const existingToken = tokenStorage.getAccessToken();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  if (existingUser && existingToken) {
+    return <Navigate to={getDashboardRoute(existingUser.role)} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,22 +35,7 @@ export default function LoginPage() {
       tokenStorage.setUser(user);
 
       // Redirect based on user role
-      switch (user.role) {
-        case 'student':
-          navigate(ROUTES.STUDENT_DASHBOARD);
-          break;
-        case 'agent':
-          navigate(ROUTES.AGENT_DASHBOARD);
-          break;
-        case 'university':
-          navigate(ROUTES.UNIVERSITY_INBOX);
-          break;
-        case 'admin':
-          navigate(ROUTES.ADMIN_DASHBOARD);
-          break;
-        default:
-          navigate(ROUTES.HOME);
-      }
+      navigate(getDashboardRoute(user.role));
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to log in. Please check your credentials.');
     } finally {

@@ -28,6 +28,10 @@ export default function AddCourseModal({ university, onClose, onSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!formData.name.trim()) {
+      setError('Course program name is required.');
+      return;
+    }
 
     try {
       const payload = {
@@ -82,7 +86,7 @@ export default function AddCourseModal({ university, onClose, onSuccess }) {
           )}
 
           <GlassInput
-            label="Course Program Name *"
+            label="Course Program Name"
             placeholder="e.g. BSc in Cybersecurity & Cloud Computing"
             name="name"
             value={formData.name}
@@ -108,7 +112,7 @@ export default function AddCourseModal({ university, onClose, onSuccess }) {
             </div>
 
             <GlassInput
-              label="Duration (Months) *"
+              label="Duration (Months)"
               type="number"
               name="durationMonths"
               value={formData.durationMonths}

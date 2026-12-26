@@ -33,3 +33,16 @@ export const ROUTES = {
   ADMIN_UNIVERSITIES: '/admin/universities',
   ADMIN_COMMISSIONS: '/admin/commissions',
 } as const;
+
+/**
+ * Returns the home dashboard route for a given authenticated user role.
+ */
+export function getDashboardRoute(role?: string): string {
+  switch (role) {
+    case 'student': return ROUTES.STUDENT_DASHBOARD;
+    case 'agent': return ROUTES.AGENT_DASHBOARD;
+    case 'university': return ROUTES.UNIVERSITY_INBOX;
+    case 'admin': return ROUTES.ADMIN_DASHBOARD;
+    default: return ROUTES.HOME;
+  }
+}

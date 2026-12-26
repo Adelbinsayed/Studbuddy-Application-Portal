@@ -23,13 +23,32 @@ axiosClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Handle 401 Unauthorized
+// Response Interceptor: Attempt token refresh on 401 before clearing session
 axiosClient.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401) {
-      // Clear token and handle auth expiry
+    const originalRequest = error.config;
+    const isAuthEndpoint = originalRequest?.url?.includes('/auth/login') || originalRequest?.url?.includes('/auth/refresh');
+
+    if (error.response?.status === 401 && !originalRequest?._retry && !isAuthEndpoint) {
+      const refreshToken = tokenStorage.getRefreshToken();
+      if (refreshToken) {
+        originalRequest._retry = true;
+        try {
+          const res = await axios.post(`${axiosClient.defaults.baseURL}/auth/refresh`, { refreshToken });
+          const { accessToken, refreshToken: newRefresh } = res.data.data;
+          tokenStorage.setAccessToken(accessToken);
+          if (newRefresh) tokenStorage.setRefreshToken(newRefresh);
+          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+          return axiosClient(originalRequest);
+        } catch {
+          // Refresh failed — clear session below
+        }
+      }
       tokenStorage.clearAll();
+      if (typeof window !== 'undefined' && !['/login', '/register'].includes(window.location.pathname)) {
+        window.location.assign('/login');
+      }
     }
     return Promise.reject(error);
   }

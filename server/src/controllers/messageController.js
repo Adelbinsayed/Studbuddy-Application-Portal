@@ -4,9 +4,27 @@ import { ApiError } from '../utils/ApiError.js';
 import { successResponse } from '../utils/apiResponse.js';
 
 /**
+ * Verifies whether the authenticated user is allowed to view/post in an application's thread.
+ */
+function canAccessThread(application, user) {
+  if (user.role === 'admin') return true;
+  if (user.role === 'student' && String(application.student) === String(user._id)) return true;
+  if (user.role === 'agent' && String(application.submittedByAgent) === String(user._id)) return true;
+  if (
+    user.role === 'university' &&
+    user.university &&
+    String(application.university) === String(user.university) &&
+    !(application.routePath === 'VIA_ADMIN' && application.status === 'SUBMITTED')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Get or initialize Message Thread for an Application
  * GET /api/threads/:applicationId
- * ACCESS CONTROL: Must be participant or Admin!
+ * ACCESS CONTROL: Must be participant (student, agent, linked university) or Admin!
  */
 export async function getThread(req, res, next) {
   try {
@@ -15,6 +33,10 @@ export async function getThread(req, res, next) {
 
     const application = await Application.findById(applicationId);
     if (!application) throw new ApiError(404, 'Application not found');
+
+    if (!canAccessThread(application, user)) {
+      throw new ApiError(403, 'Access denied: You are not a participant in this application thread.');
+    }
 
     let thread = await MessageThread.findOne({ application: applicationId })
       .populate('messages.sender', 'fullName email role')
@@ -36,15 +58,6 @@ export async function getThread(req, res, next) {
         .lean();
     }
 
-    // Access control: User must be in participants OR be Admin
-    const isParticipant =
-      user.role === 'admin' ||
-      thread.participants.some((p) => String(p) === String(user._id) || String(p._id) === String(user._id));
-
-    if (!isParticipant) {
-      throw new ApiError(403, 'Access denied: You are not a participant in this application thread.');
-    }
-
     return successResponse(res, thread, 'Message thread fetched');
   } catch (error) {
     next(error);
@@ -63,12 +76,16 @@ export async function sendMessage(req, res, next) {
 
     if (!text) throw new ApiError(400, 'Message text is required');
 
+    const application = await Application.findById(applicationId);
+    if (!application) throw new ApiError(404, 'Application not found');
+
+    if (!canAccessThread(application, user)) {
+      throw new ApiError(403, 'Access denied: You cannot post messages to this thread.');
+    }
+
     let thread = await MessageThread.findOne({ application: applicationId });
 
     if (!thread) {
-      const application = await Application.findById(applicationId);
-      if (!application) throw new ApiError(404, 'Application not found');
-
       const participants = [application.student];
       if (application.submittedByAgent) participants.push(application.submittedByAgent);
 
@@ -77,15 +94,6 @@ export async function sendMessage(req, res, next) {
         participants,
         messages: [],
       });
-    }
-
-    // Access control
-    const isParticipant =
-      user.role === 'admin' ||
-      thread.participants.some((p) => String(p) === String(user._id));
-
-    if (!isParticipant) {
-      throw new ApiError(403, 'Access denied: You cannot post messages to this thread.');
     }
 
     thread.messages.push({

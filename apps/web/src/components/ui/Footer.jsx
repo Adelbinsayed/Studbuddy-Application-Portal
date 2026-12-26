@@ -2,8 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin } from 'lucide-react';
 import { ROUTES } from '../../lib/routes';
+import { tokenStorage } from '../../lib/tokenStorage';
 
 export default function Footer() {
+  const isLoggedIn = Boolean(tokenStorage.getUser() && tokenStorage.getAccessToken());
   return (
     <footer className="bg-brand-text text-brand-surface border-t border-brand-text pt-16 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -56,8 +58,8 @@ export default function Footer() {
             <ul className="flex flex-col gap-2.5 font-satoshi text-sm text-gray-300">
               <li><Link to={ROUTES.UNIVERSITIES} className="hover:text-brand-accent transition-colors">University Selection</Link></li>
               <li><Link to={ROUTES.GUIDELINES('Malaysia')} className="hover:text-brand-accent transition-colors">Visa Guidelines</Link></li>
-              <li><Link to={ROUTES.REGISTER} className="hover:text-brand-accent transition-colors">Credit Transfer Check</Link></li>
-              <li><Link to={ROUTES.REGISTER} className="hover:text-brand-accent transition-colors">Scholarship Finder</Link></li>
+              <li><Link to={isLoggedIn ? ROUTES.UNIVERSITIES : ROUTES.REGISTER} className="hover:text-brand-accent transition-colors">Credit Transfer Check</Link></li>
+              <li><Link to={isLoggedIn ? ROUTES.UNIVERSITIES : ROUTES.REGISTER} className="hover:text-brand-accent transition-colors">Scholarship Finder</Link></li>
             </ul>
           </div>
 

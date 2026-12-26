@@ -64,16 +64,25 @@ export async function register(req, res, next) {
       });
     }
 
-    const tokens = generateTokens(newUser);
     const userObj = newUser.toObject();
     delete userObj.passwordHash;
+
+    // Pending agents must be approved by Super Admin before receiving active session tokens
+    if (role === 'agent') {
+      return successResponse(
+        res,
+        { user: userObj, pendingApproval: true },
+        'Agent registration submitted. Account is pending admin approval.',
+        201
+      );
+    }
+
+    const tokens = generateTokens(newUser);
 
     return successResponse(
       res,
       { user: userObj, ...tokens },
-      role === 'agent'
-        ? 'Agent registration submitted. Account is pending admin approval.'
-        : 'Registration successful',
+      'Registration successful',
       201
     );
   } catch (error) {
@@ -116,6 +125,10 @@ export async function login(req, res, next) {
       throw new ApiError(403, 'Your account has been suspended. Please contact support.');
     }
 
+    if (user.status === 'pending') {
+      throw new ApiError(403, 'Your account is pending Super Admin approval.');
+    }
+
     const tokens = generateTokens(user);
     const userObj = user.toObject();
     delete userObj.passwordHash;
@@ -140,8 +153,8 @@ export async function refresh(req, res, next) {
     const decoded = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET);
     const user = await User.findById(decoded.id);
 
-    if (!user || user.status === 'suspended') {
-      throw new ApiError(401, 'Invalid session or account suspended');
+    if (!user || user.status !== 'active') {
+      throw new ApiError(401, 'Invalid session or account inactive');
     }
 
     const tokens = generateTokens(user);

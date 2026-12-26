@@ -11,8 +11,8 @@ export async function getServices(req, res, next) {
     const { category, country } = req.query;
     const query = { isActive: true };
 
-    if (category) query.category = category;
-    if (country) query.country = country;
+    if (category) query.category = new RegExp(`^${category}$`, 'i');
+    if (country) query.country = new RegExp(`^${country}$`, 'i');
 
     let services = await ServiceListing.find(query).sort({ priceBDT: 1 }).lean();
 

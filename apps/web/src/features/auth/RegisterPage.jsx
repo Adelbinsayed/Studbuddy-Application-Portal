@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import GlassInput from '../../components/ui/GlassInput';
 import { axiosClient } from '../../lib/axiosClient';
 import { tokenStorage } from '../../lib/tokenStorage';
-import { ROUTES } from '../../lib/routes';
+import { ROUTES, getDashboardRoute } from '../../lib/routes';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const existingUser = tokenStorage.getUser();
+  const existingToken = tokenStorage.getAccessToken();
+
   const [role, setRole] = useState('student');
   const [fullName, setFullName] = useState('');
   const [agencyName, setAgencyName] = useState('');
@@ -16,7 +19,12 @@ export default function RegisterPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [pendingMessage, setPendingMessage] = useState('');
   const [loading, setLoading] = useState(false);
+
+  if (existingUser && existingToken) {
+    return <Navigate to={getDashboardRoute(existingUser.role)} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,17 +41,20 @@ export default function RegisterPage() {
       };
 
       const response = await axiosClient.post('/auth/register', payload);
-      const { user, accessToken, refreshToken } = response.data.data;
+      const { user, accessToken, refreshToken, pendingApproval } = response.data.data;
+
+      if (pendingApproval || user?.status === 'pending') {
+        setPendingMessage(
+          'Your agency registration has been submitted and is pending Super Admin approval. You will be able to sign in once approved.'
+        );
+        return;
+      }
 
       tokenStorage.setAccessToken(accessToken);
       tokenStorage.setRefreshToken(refreshToken);
       tokenStorage.setUser(user);
 
-      if (user.role === 'student') {
-        navigate(ROUTES.STUDENT_DASHBOARD);
-      } else if (user.role === 'agent') {
-        navigate(ROUTES.AGENT_DASHBOARD);
-      }
+      navigate(getDashboardRoute(user.role));
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed. Please check your information.');
     } finally {
@@ -96,6 +107,16 @@ export default function RegisterPage() {
           {error && (
             <div className="mb-6 p-4 rounded-md bg-brand-alert/10 border border-brand-alert/30 text-brand-alert font-satoshi text-sm">
               {error}
+            </div>
+          )}
+
+          {pendingMessage && (
+            <div className="mb-6 p-4 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-900 font-satoshi text-sm space-y-2">
+              <p className="font-semibold">Registration Submitted</p>
+              <p>{pendingMessage}</p>
+              <Link to={ROUTES.LOGIN} className="inline-block font-jakarta font-bold text-brand-primary hover:underline">
+                Return to Sign In →
+              </Link>
             </div>
           )}
 

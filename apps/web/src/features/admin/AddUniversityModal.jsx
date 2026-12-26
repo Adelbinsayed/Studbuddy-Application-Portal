@@ -80,7 +80,7 @@ export default function AddUniversityModal({ onClose, onSuccess }) {
           )}
 
           <GlassInput
-            label="University Name *"
+            label="University Name"
             placeholder="e.g. Monash University Malaysia"
             name="name"
             value={formData.name}
@@ -104,7 +104,7 @@ export default function AddUniversityModal({ onClose, onSuccess }) {
             </div>
 
             <GlassInput
-              label="City *"
+              label="City"
               placeholder="e.g. Bandar Sunway"
               name="city"
               value={formData.city}

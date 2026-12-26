@@ -26,6 +26,7 @@ export default function GlassInput({
       <input
         id={id}
         type={type}
+        required={required}
         className={`h-[48px] px-4 bg-brand-surface border-[1.5px] border-brand-border rounded-md font-satoshi text-brand-text placeholder:text-brand-muted/60 transition-all duration-150 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 outline-none ${
           error ? 'border-brand-alert focus:border-brand-alert focus:ring-brand-alert/15' : ''
         } ${className}`}

@@ -30,6 +30,11 @@ export async function createApplication(req, res, next) {
     const student = await Student.findById(studentId);
     if (!student) throw new ApiError(404, 'Student profile not found');
 
+    // Verify agent owns this student lead
+    if (submitter.role === 'agent' && String(student.createdByAgent) !== String(submitter._id)) {
+      throw new ApiError(403, 'Unauthorized: Student lead does not belong to your agency');
+    }
+
     // Validation: Profile must have basic academic history or English test
     if (!student.academicHistory || student.academicHistory.length === 0) {
       throw new ApiError(422, 'Student profile is missing academic history. Please complete profile before applying.');
@@ -126,9 +131,18 @@ export async function getApplicationById(req, res, next) {
 
     if (!application) throw new ApiError(404, 'Application not found');
 
-    // Data isolation check: Student can only view their application
-    if (req.user.role === 'student' && String(application.student._id) !== String(req.user._id)) {
+    // Data isolation checks per role
+    if (req.user.role === 'student' && String(application.student?._id || application.student) !== String(req.user._id)) {
       throw new ApiError(403, 'Unauthorized access to this application');
+    }
+    if (req.user.role === 'agent' && String(application.submittedByAgent) !== String(req.user._id)) {
+      throw new ApiError(403, 'Unauthorized access to this application');
+    }
+    if (req.user.role === 'university') {
+      const uniId = String(application.university?._id || application.university);
+      if (uniId !== String(req.user.university) || (application.routePath === 'VIA_ADMIN' && application.status === 'SUBMITTED')) {
+        throw new ApiError(403, 'Unauthorized access to this application');
+      }
     }
 
     return successResponse(res, application, 'Application details fetched');

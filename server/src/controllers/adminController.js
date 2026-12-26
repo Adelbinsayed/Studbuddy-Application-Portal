@@ -6,6 +6,7 @@ import { AuditLog } from '../models/AuditLog.js';
 import { ApiError } from '../utils/ApiError.js';
 import { successResponse, paginatedResponse } from '../utils/apiResponse.js';
 import { sendEmail } from '../config/email.js';
+import { isValidStatusTransition } from '../services/routingService.js';
 
 /**
  * Get ALL Applications Across Entire System (Admin Central Inbox)
@@ -50,6 +51,10 @@ export async function forwardApplicationToUniversity(req, res, next) {
       .populate('university', 'name');
 
     if (!app) throw new ApiError(404, 'Application not found');
+
+    if (!isValidStatusTransition(app.status, 'UNDER_REVIEW')) {
+      throw new ApiError(422, `Cannot forward application from status ${app.status}`);
+    }
 
     const beforeState = app.status;
     app.status = 'UNDER_REVIEW';
@@ -110,6 +115,9 @@ export async function getPendingAccounts(req, res, next) {
 export async function approveAccount(req, res, next) {
   try {
     const { status = 'active' } = req.body;
+    if (!['active', 'pending', 'suspended'].includes(status)) {
+      throw new ApiError(400, 'Invalid account status');
+    }
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { status },
@@ -166,6 +174,9 @@ export async function getAllCommissions(req, res, next) {
 export async function approveCommission(req, res, next) {
   try {
     const { status = 'APPROVED', note } = req.body;
+    if (!['PENDING', 'APPROVED', 'PAID', 'REJECTED'].includes(status)) {
+      throw new ApiError(400, 'Invalid commission status');
+    }
     const commission = await Commission.findById(req.params.id);
 
     if (!commission) throw new ApiError(404, 'Commission record not found');

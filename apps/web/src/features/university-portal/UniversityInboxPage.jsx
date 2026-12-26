@@ -33,11 +33,33 @@ export default function UniversityInboxPage() {
   const [agentRoute, setAgentRoute] = useState('VIA_ADMIN');
   const [routingSuccess, setRoutingSuccess] = useState(false);
 
+  const VALID_UNI_TRANSITIONS = {
+    SUBMITTED: ['SUBMITTED', 'UNDER_REVIEW', 'DOCS_REQUESTED', 'REJECTED'],
+    UNDER_REVIEW: ['UNDER_REVIEW', 'DOCS_REQUESTED', 'OFFER_RECEIVED', 'REJECTED'],
+    DOCS_REQUESTED: ['DOCS_REQUESTED', 'UNDER_REVIEW', 'OFFER_RECEIVED', 'REJECTED'],
+    OFFER_RECEIVED: ['OFFER_RECEIVED', 'VISA_STAGE'],
+    ACCEPTED: ['ACCEPTED', 'VISA_STAGE', 'ENROLLED'],
+    VISA_STAGE: ['VISA_STAGE', 'ENROLLED', 'REJECTED'],
+    REJECTED: ['REJECTED'],
+    ENROLLED: ['ENROLLED'],
+  };
+
+  const STATUS_LABELS = {
+    SUBMITTED: 'Submitted',
+    UNDER_REVIEW: 'Under Review',
+    DOCS_REQUESTED: 'Docs Requested',
+    OFFER_RECEIVED: 'Offer Received',
+    ACCEPTED: 'Accepted (Student)',
+    REJECTED: 'Rejected',
+    VISA_STAGE: 'Visa Stage',
+    ENROLLED: 'Enrolled',
+  };
+
   const handleStatusChange = async (appId, newStatus) => {
     try {
       await updateStatusMutation.mutateAsync({ id: appId, status: newStatus });
     } catch (err) {
-      alert('Failed to update status.');
+      alert(err.response?.data?.message || 'Failed to update status.');
     }
   };
 
@@ -191,13 +213,9 @@ export default function UniversityInboxPage() {
                         onChange={(e) => handleStatusChange(app._id, e.target.value)}
                         className="h-[36px] px-2 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text outline-none focus:border-brand-primary"
                       >
-                        <option value="SUBMITTED">Submitted</option>
-                        <option value="UNDER_REVIEW">Under Review</option>
-                        <option value="DOCS_REQUESTED">Docs Requested</option>
-                        <option value="OFFER_RECEIVED">Offer Received</option>
-                        <option value="ACCEPTED">Accepted</option>
-                        <option value="REJECTED">Rejected</option>
-                        <option value="ENROLLED">Enrolled</option>
+                        {(VALID_UNI_TRANSITIONS[app.status] || [app.status]).map((st) => (
+                          <option key={st} value={st}>{STATUS_LABELS[st] || st}</option>
+                        ))}
                       </select>
                     </td>
 
@@ -237,12 +255,9 @@ export default function UniversityInboxPage() {
                     onChange={(e) => handleStatusChange(app._id, e.target.value)}
                     className="h-[44px] px-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text flex-1"
                   >
-                    <option value="SUBMITTED">Submitted</option>
-                    <option value="UNDER_REVIEW">Under Review</option>
-                    <option value="DOCS_REQUESTED">Docs Requested</option>
-                    <option value="OFFER_RECEIVED">Offer Received</option>
-                    <option value="ACCEPTED">Accepted</option>
-                    <option value="REJECTED">Rejected</option>
+                    {(VALID_UNI_TRANSITIONS[app.status] || [app.status]).map((st) => (
+                      <option key={st} value={st}>{STATUS_LABELS[st] || st}</option>
+                    ))}
                   </select>
 
                   <GlassButton

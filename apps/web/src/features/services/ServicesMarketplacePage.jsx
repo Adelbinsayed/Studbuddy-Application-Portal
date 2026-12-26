@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Home, Shield, Car, PhoneCall, Sparkles, Phone } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
+import EmptyState from '../../components/ui/EmptyState';
 import { useServices } from '../../shared/api/useServices';
 import { formatBDT, DESTINATIONS } from '../../shared/utils';
 
@@ -95,7 +96,29 @@ export default function ServicesMarketplacePage() {
       )}
 
       {/* Service Listings Grid */}
-      {!isLoading && (
+      {!isLoading && services.length === 0 && (
+        <GlassCard className="p-6">
+          <EmptyState
+            icon={Sparkles}
+            title="No Services Match Your Filter"
+            description="Try clearing the category or destination country filter to view all available student support services."
+            action={
+              <GlassButton
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSelectedCategory('');
+                  setSelectedCountry('');
+                }}
+              >
+                Reset Filters
+              </GlassButton>
+            }
+          />
+        </GlassCard>
+      )}
+
+      {!isLoading && services.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {services.map((listing) => (
             <GlassCard key={listing._id} hoverEffect className="p-6 flex flex-col justify-between space-y-4">
@@ -123,7 +146,7 @@ export default function ServicesMarketplacePage() {
                 </div>
               </div>
 
-              <a href={`tel:${listing.contactPhone}`}>
+              <a href={`tel:${listing.contactPhone || '+8801805758888'}`}>
                 <GlassButton variant="secondary" size="sm" fullWidth>
                   <Phone className="w-4 h-4 mr-2" />
                   Contact Support Line

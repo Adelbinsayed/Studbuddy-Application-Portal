@@ -77,7 +77,7 @@ export async function createStudentLead(req, res, next) {
           board: edu_board,
           institution: edu_board,
           gpa: Number(edu_cgpa) || 0,
-          scale: 5.0,
+          scale: ['Bachelor', 'Masters', 'Master', 'PhD'].includes(edu_level) ? 4.0 : 5.0,
           group: edu_group,
           graduationYear: Number(edu_year) || 2024,
         },
@@ -118,7 +118,10 @@ export async function createStudentLead(req, res, next) {
       status: 'active',
     });
 
-    return successResponse(res, student, 'Student lead created successfully', 201);
+    const studentObj = student.toObject();
+    delete studentObj.passwordHash;
+
+    return successResponse(res, studentObj, 'Student lead created successfully', 201);
   } catch (error) {
     next(error);
   }

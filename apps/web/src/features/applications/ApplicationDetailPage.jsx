@@ -5,13 +5,14 @@ import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import StatusBadge from '../../components/ui/StatusBadge';
 import StatusTimeline from '../../components/ui/StatusTimeline';
-import { useApplication } from '../../shared/api/useApplications';
+import { useApplication, useRespondToOffer } from '../../shared/api/useApplications';
 import { formatBDT } from '../../shared/utils';
 import { ROUTES } from '../../lib/routes';
 
 export default function ApplicationDetailPage() {
   const { id } = useParams();
   const { data: app, isLoading } = useApplication(id);
+  const respondMutation = useRespondToOffer(id);
 
   if (isLoading) {
     return (
@@ -87,13 +88,34 @@ export default function ApplicationDetailPage() {
             </div>
           </div>
 
-          <div className="pt-2 flex items-center justify-between">
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
             <a href={app.offerLetter.fileUrl} target="_blank" rel="noopener noreferrer">
               <GlassButton variant="secondary" size="sm">
                 <Download className="w-4 h-4 mr-2" />
                 Download Offer Letter (PDF)
               </GlassButton>
             </a>
+
+            {app.status === 'OFFER_RECEIVED' && (
+              <div className="flex items-center gap-2">
+                <GlassButton
+                  variant="primary"
+                  size="sm"
+                  disabled={respondMutation.isPending}
+                  onClick={() => respondMutation.mutate({ decision: 'ACCEPTED' })}
+                >
+                  Accept Offer
+                </GlassButton>
+                <GlassButton
+                  variant="secondary"
+                  size="sm"
+                  disabled={respondMutation.isPending}
+                  onClick={() => respondMutation.mutate({ decision: 'REJECTED' })}
+                >
+                  Decline
+                </GlassButton>
+              </div>
+            )}
           </div>
         </GlassCard>
       )}

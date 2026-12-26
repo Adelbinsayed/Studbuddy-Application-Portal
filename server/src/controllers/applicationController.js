@@ -4,7 +4,7 @@ import { University } from '../models/University.js';
 import { Course } from '../models/Course.js';
 import { ApiError } from '../utils/ApiError.js';
 import { successResponse } from '../utils/apiResponse.js';
-import { decideRoute } from '../services/routingService.js';
+import { decideRoute, isValidStatusTransition } from '../services/routingService.js';
 import { computeMatchScore } from '../services/matchingService.js';
 
 /**
@@ -174,6 +174,43 @@ export async function uploadApplicationDocument(req, res, next) {
     ).lean();
 
     return successResponse(res, application, 'Document uploaded successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Student responds to an issued Offer Letter (ACCEPTED / REJECTED)
+ * PATCH /api/applications/:id/respond-offer
+ */
+export async function respondToOffer(req, res, next) {
+  try {
+    const { decision, note } = req.body;
+    if (!['ACCEPTED', 'REJECTED'].includes(decision)) {
+      throw new ApiError(400, 'Decision must be ACCEPTED or REJECTED');
+    }
+
+    const app = await Application.findById(req.params.id);
+    if (!app) throw new ApiError(404, 'Application not found');
+
+    if (req.user.role === 'student' && String(app.student) !== String(req.user._id)) {
+      throw new ApiError(403, 'Unauthorized to respond to this application offer');
+    }
+
+    if (!isValidStatusTransition(app.status, decision)) {
+      throw new ApiError(422, `Cannot respond to offer when application status is ${app.status}`);
+    }
+
+    app.status = decision;
+    app.statusHistory.push({
+      status: decision,
+      changedBy: req.user._id,
+      note: note || `Student ${decision.toLowerCase()} the offer letter`,
+      at: new Date(),
+    });
+    await app.save();
+
+    return successResponse(res, app, `Offer ${decision.toLowerCase()} successfully`);
   } catch (error) {
     next(error);
   }

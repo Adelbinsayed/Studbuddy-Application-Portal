@@ -84,3 +84,58 @@ export function useAuditLogs() {
     staleTime: 1000 * 10,
   });
 }
+
+export function useAdminAnalytics() {
+  return useQuery({
+    queryKey: ['adminAnalytics'],
+    queryFn: async () => {
+      const response = await axiosClient.get('/admin/analytics');
+      return response.data.data;
+    },
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useCreateUniversityStaff() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ universityId, ...payload }) => {
+      const response = await axiosClient.post(`/admin/universities/${universityId}/staff`, payload);
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['auditLogs'] });
+    },
+  });
+}
+
+export function useForwardToStudent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, note }) => {
+      const response = await axiosClient.post(`/admin/applications/${id}/forward-to-student`, { note });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminApplications'] });
+      queryClient.invalidateQueries({ queryKey: ['auditLogs'] });
+    },
+  });
+}
+
+export function useUpdateUniversityRouting() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ universityId, studentSubmissionRoute, agentSubmissionRoute }) => {
+      const response = await axiosClient.patch(`/admin/universities/${universityId}/routing`, {
+        studentSubmissionRoute,
+        agentSubmissionRoute,
+      });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['universities'] });
+      queryClient.invalidateQueries({ queryKey: ['auditLogs'] });
+    },
+  });
+}

@@ -72,12 +72,27 @@ vi.mock('../../src/models/User.js', () => {
       return makeQuery(found ? makeDoc('users', found) : null);
     }),
     find: vi.fn((filter) => makeQuery(store.users.filter((u) => matchFilter(u, filter)))),
+    countDocuments: vi.fn(async (filter = {}) => store.users.filter((u) => matchFilter(u, filter)).length),
+    hashPassword: vi.fn(async (pw) => `hashed:${pw}`),
   };
+  const createStaff = vi.fn(async (data) => {
+    const doc = makeDoc('users', { _id: genId(), role: 'university', createdAt: new Date(), updatedAt: new Date(), ...data });
+    store.users.push(doc);
+    return doc;
+  });
   return {
     User,
-    Student: { findById: User.findById },
+    Student: {
+      findById: User.findById,
+      countDocuments: vi.fn(async () => store.users.filter((u) => u.role === 'student').length),
+      findByIdAndUpdate: vi.fn((id, update) => {
+        const idx = store.users.findIndex((u) => String(u._id) === String(id));
+        if (idx >= 0) store.users[idx] = { ...store.users[idx], ...update };
+        return makeQuery(idx >= 0 ? store.users[idx] : null);
+      }),
+    },
     Agent: { findById: User.findById },
-    UniversityStaff: { findById: User.findById },
+    UniversityStaff: { findById: User.findById, create: createStaff },
     Admin: { findById: User.findById },
   };
 });
@@ -331,5 +346,31 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     });
     expect(offerRes.status).toBe(200);
     expect(offerRes.json.data.status).toBe('OFFER_RECEIVED');
+
+    // 9. Student accepts the UM Offer Letter -> ACCEPTED
+    const acceptRes = await api(`/api/applications/${directApp.json.data._id}/respond-offer`, {
+      method: 'PATCH',
+      token: stuToken,
+      body: { decision: 'ACCEPTED' },
+    });
+    expect(acceptRes.status).toBe(200);
+    expect(acceptRes.json.data.status).toBe('ACCEPTED');
+
+    // 10. Super Admin creates a new University Staff Admin and fetches Analytics
+    const monashUni = store.universities.find((u) => u.name === 'Monash University');
+    const createStaffRes = await api(`/api/admin/universities/${monashUni._id}/staff`, {
+      method: 'POST',
+      token: adminToken,
+      body: { email: 'admissions.monash@university.test', password: 'UniAdmin123!', fullName: 'Monash Staff' },
+    });
+    expect(createStaffRes.status).toBe(201);
+    expect(createStaffRes.json.data.university).toBe(monashUni._id);
+
+    const analyticsRes = await api('/api/admin/analytics', { token: adminToken });
+    expect(analyticsRes.status).toBe(200);
+    expect(analyticsRes.json.data.totalApplications).toBe(2);
+    expect(analyticsRes.json.data.totalUniversities).toBe(12);
+    expect(analyticsRes.json.data.totalStudents).toBe(25);
+    expect(analyticsRes.json.data.byStatus.ACCEPTED).toBe(1);
   });
 });

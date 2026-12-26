@@ -70,3 +70,21 @@ export function useUploadDocument(id) {
     },
   });
 }
+
+/**
+ * Respond to an issued Offer Letter (ACCEPTED / REJECTED)
+ */
+export function useRespondToOffer(id) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ decision, note }) => {
+      const response = await axiosClient.patch(`/applications/${id}/respond-offer`, { decision, note });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['application', id] });
+      queryClient.invalidateQueries({ queryKey: ['applications'] });
+    },
+  });
+}

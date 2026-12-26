@@ -1,6 +1,6 @@
 import { Application } from '../models/Application.js';
 import { University } from '../models/University.js';
-import { User, Agent, UniversityStaff } from '../models/User.js';
+import { User, Student, Agent, UniversityStaff } from '../models/User.js';
 import { Commission } from '../models/Commission.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -204,6 +204,212 @@ export async function getAuditLogs(req, res, next) {
       .lean();
 
     return successResponse(res, logs, 'Audit logs fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Create / Invite a University Staff Admin linked to a University (FR-UNI-01)
+ * POST /api/admin/universities/:id/staff
+ */
+export async function createUniversityStaff(req, res, next) {
+  try {
+    const { email, password, fullName, department } = req.body;
+    if (!email || !password || !fullName) {
+      throw new ApiError(400, 'Email, password, and fullName are required');
+    }
+
+    const university = await University.findById(req.params.id);
+    if (!university) throw new ApiError(404, 'University not found');
+
+    const existing = await User.findOne({ email: email.toLowerCase() });
+    if (existing) throw new ApiError(409, 'An account with this email already exists');
+
+    const passwordHash = await User.hashPassword(password);
+    const staff = await UniversityStaff.create({
+      email: email.toLowerCase(),
+      passwordHash,
+      fullName,
+      university: university._id,
+      department: department || 'International Admissions',
+      status: 'active',
+    });
+
+    if (Array.isArray(university.contactUserIds)) {
+      university.contactUserIds.push(staff._id);
+      await university.save();
+    }
+
+    await AuditLog.create({
+      actor: req.user._id,
+      action: 'CREATE_UNIVERSITY_STAFF',
+      targetEntity: 'User',
+      targetId: staff._id,
+      afterState: { email: staff.email, university: university._id },
+      note: `Created staff account for ${university.name}`,
+    });
+
+    const staffObj = staff.toObject();
+    delete staffObj.passwordHash;
+
+    return successResponse(res, staffObj, 'University staff account created successfully', 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Forward University Decision/Offer back to Student (VIA_ADMIN mediation, FR-ADM-05)
+ * POST /api/admin/applications/:id/forward-to-student
+ */
+export async function forwardOfferToStudent(req, res, next) {
+  try {
+    const app = await Application.findById(req.params.id)
+      .populate('student', 'fullName email')
+      .populate('university', 'name');
+
+    if (!app) throw new ApiError(404, 'Application not found');
+
+    app.statusHistory.push({
+      status: app.status,
+      changedBy: req.user._id,
+      note: req.body.note || `Admin forwarded ${app.status} decision from ${app.university?.name} to student`,
+      at: new Date(),
+    });
+    await app.save();
+
+    await AuditLog.create({
+      actor: req.user._id,
+      action: 'FORWARD_TO_STUDENT',
+      targetEntity: 'Application',
+      targetId: app._id,
+      afterState: { status: app.status },
+      note: `Forwarded ${app.status} decision to ${app.student?.email}`,
+    });
+
+    sendEmail({
+      to: app.student?.email || 'student@example.com',
+      subject: `Update from ${app.university?.name}: ${app.status}`,
+      html: `<h3>Your application status is now ${app.status}</h3><p>Log in to StudyBuddy to view details.</p>`,
+    });
+
+    return successResponse(res, app, 'Decision forwarded to student successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Set Student-level Routing Override (FR-ADM-03 / FR-RTE-02)
+ * PATCH /api/admin/students/:id/routing-override
+ */
+export async function updateStudentRoutingOverride(req, res, next) {
+  try {
+    const { routingOverride } = req.body;
+    if (!['DEFAULT', 'DIRECT_TO_UNIVERSITY', 'VIA_ADMIN'].includes(routingOverride)) {
+      throw new ApiError(400, 'Invalid routingOverride value');
+    }
+
+    const student = await Student.findByIdAndUpdate(
+      req.params.id,
+      { routingOverride },
+      { new: true }
+    ).select('-passwordHash');
+
+    if (!student) throw new ApiError(404, 'Student not found');
+
+    await AuditLog.create({
+      actor: req.user._id,
+      action: 'UPDATE_STUDENT_ROUTING_OVERRIDE',
+      targetEntity: 'User',
+      targetId: student._id,
+      afterState: { routingOverride },
+      note: `Student routingOverride set to ${routingOverride}`,
+    });
+
+    return successResponse(res, student, 'Student routing override updated');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Update or Approve University Routing Switches (FR-ADM-03 / FR-RTE-02)
+ * PATCH /api/admin/universities/:id/routing
+ */
+export async function updateUniversityRouting(req, res, next) {
+  try {
+    const { studentSubmissionRoute, agentSubmissionRoute } = req.body;
+    const valid = ['DIRECT_TO_UNIVERSITY', 'VIA_ADMIN'];
+    if (
+      (studentSubmissionRoute && !valid.includes(studentSubmissionRoute)) ||
+      (agentSubmissionRoute && !valid.includes(agentSubmissionRoute))
+    ) {
+      throw new ApiError(400, 'Invalid routing mode');
+    }
+
+    const existing = await University.findById(req.params.id);
+    if (!existing) throw new ApiError(404, 'University not found');
+
+    const nextRouting = {
+      studentSubmissionRoute: studentSubmissionRoute || existing.pendingRoutingRequest?.studentSubmissionRoute || existing.routing?.studentSubmissionRoute || 'VIA_ADMIN',
+      agentSubmissionRoute: agentSubmissionRoute || existing.pendingRoutingRequest?.agentSubmissionRoute || existing.routing?.agentSubmissionRoute || 'VIA_ADMIN',
+    };
+
+    const university = await University.findByIdAndUpdate(
+      req.params.id,
+      { routing: nextRouting, pendingRoutingRequest: null },
+      { new: true }
+    );
+
+    await AuditLog.create({
+      actor: req.user._id,
+      action: 'UPDATE_UNIVERSITY_ROUTING',
+      targetEntity: 'University',
+      targetId: university._id,
+      afterState: nextRouting,
+      note: `Updated routing for ${university.name}`,
+    });
+
+    return successResponse(res, university, 'University routing updated successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Get System-Wide Analytics Summary (FR-ADM-09)
+ * GET /api/admin/analytics
+ */
+export async function getAnalytics(req, res, next) {
+  try {
+    const [apps, totalUniversities, totalStudents, pendingAccounts] = await Promise.all([
+      Application.find().lean(),
+      University.countDocuments({ isActive: true }),
+      Student.countDocuments(),
+      User.countDocuments({ status: 'pending' }),
+    ]);
+
+    const byStatus = {};
+    const byRoutePath = {};
+    for (const app of apps) {
+      byStatus[app.status] = (byStatus[app.status] || 0) + 1;
+      byRoutePath[app.routePath] = (byRoutePath[app.routePath] || 0) + 1;
+    }
+
+    return successResponse(
+      res,
+      {
+        totalApplications: apps.length,
+        totalUniversities,
+        totalStudents,
+        pendingAccounts,
+        byStatus,
+        byRoutePath,
+      },
+      'Admin analytics fetched successfully'
+    );
   } catch (error) {
     next(error);
   }

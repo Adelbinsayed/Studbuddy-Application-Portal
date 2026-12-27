@@ -14,7 +14,7 @@ export default function LoginPage() {
 
   // Redirect already authenticated users directly to their role dashboard
   const existingUser = tokenStorage.getUser();
-  const existingToken = tokenStorage.getToken();
+  const existingToken = tokenStorage.getAccessToken();
   useEffect(() => {
     if (existingUser && existingToken) {
       navigate(getDashboardRoute(existingUser.role), { replace: true });
@@ -27,10 +27,10 @@ export default function LoginPage() {
     setError('');
     try {
       const res = await axiosClient.post('/auth/login', { email, password });
-      const { accessToken, token, user } = res.data.data;
-      const authToken = accessToken || token;
+      const { accessToken, refreshToken, user } = res.data.data;
 
-      tokenStorage.setToken(authToken);
+      tokenStorage.setAccessToken(accessToken);
+      if (refreshToken) tokenStorage.setRefreshToken(refreshToken);
       tokenStorage.setUser(user);
 
       navigate(getDashboardRoute(user.role));

@@ -19,7 +19,7 @@ export default function RegisterPage() {
 
   // Redirect already authenticated users directly to their role dashboard
   const existingUser = tokenStorage.getUser();
-  const existingToken = tokenStorage.getToken();
+  const existingToken = tokenStorage.getAccessToken();
   useEffect(() => {
     if (existingUser && existingToken) {
       navigate(getDashboardRoute(existingUser.role), { replace: true });
@@ -42,11 +42,10 @@ export default function RegisterPage() {
       };
 
       const res = await axiosClient.post('/auth/register', payload);
-      const { accessToken, token, user, pendingApproval } = res.data.data;
-      const authToken = accessToken || token;
+      const { accessToken, refreshToken, user, pendingApproval } = res.data.data;
 
       // Agent registrations require Super Admin approval before login token is issued
-      if (pendingApproval || !authToken) {
+      if (pendingApproval || !accessToken) {
         setPendingMessage(
           res.data.message ||
             'Your agent partner account has been submitted and is pending Super Admin verification.'
@@ -54,7 +53,8 @@ export default function RegisterPage() {
         return;
       }
 
-      tokenStorage.setToken(authToken);
+      tokenStorage.setAccessToken(accessToken);
+      if (refreshToken) tokenStorage.setRefreshToken(refreshToken);
       tokenStorage.setUser(user);
 
       navigate(getDashboardRoute(user.role));

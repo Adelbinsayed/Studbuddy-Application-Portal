@@ -42,10 +42,11 @@ export default function RegisterPage() {
       };
 
       const res = await axiosClient.post('/auth/register', payload);
-      const { token, user, pendingApproval } = res.data.data;
+      const { accessToken, token, user, pendingApproval } = res.data.data;
+      const authToken = accessToken || token;
 
       // Agent registrations require Super Admin approval before login token is issued
-      if (pendingApproval || !token) {
+      if (pendingApproval || !authToken) {
         setPendingMessage(
           res.data.message ||
             'Your agent partner account has been submitted and is pending Super Admin verification.'
@@ -53,7 +54,7 @@ export default function RegisterPage() {
         return;
       }
 
-      tokenStorage.setToken(token);
+      tokenStorage.setToken(authToken);
       tokenStorage.setUser(user);
 
       navigate(getDashboardRoute(user.role));

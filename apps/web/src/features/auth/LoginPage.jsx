@@ -27,9 +27,10 @@ export default function LoginPage() {
     setError('');
     try {
       const res = await axiosClient.post('/auth/login', { email, password });
-      const { token, user } = res.data.data;
+      const { accessToken, token, user } = res.data.data;
+      const authToken = accessToken || token;
 
-      tokenStorage.setToken(token);
+      tokenStorage.setToken(authToken);
       tokenStorage.setUser(user);
 
       navigate(getDashboardRoute(user.role));

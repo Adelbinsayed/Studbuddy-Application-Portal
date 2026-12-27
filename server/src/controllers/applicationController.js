@@ -2,10 +2,13 @@ import { Application } from '../models/Application.js';
 import { Student, User } from '../models/User.js';
 import { University } from '../models/University.js';
 import { Course } from '../models/Course.js';
+import { MessageThread } from '../models/MessageThread.js';
+import { AuditLog } from '../models/AuditLog.js';
 import { ApiError } from '../utils/ApiError.js';
 import { successResponse } from '../utils/apiResponse.js';
 import { decideRoute, isValidStatusTransition } from '../services/routingService.js';
 import { computeMatchScore } from '../services/matchingService.js';
+import { sendEmail } from '../config/email.js';
 
 /**
  * Submit a new University Application
@@ -225,6 +228,94 @@ export async function respondToOffer(req, res, next) {
     await app.save();
 
     return successResponse(res, app, `Offer ${decision.toLowerCase()} successfully`);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Admin or Linked University Staff sends an email & in-app message to the applicant
+ * POST /api/applications/:id/contact
+ */
+export async function contactApplicant(req, res, next) {
+  try {
+    const { subject, message, requestDocs = false } = req.body;
+    if (!subject?.trim() || !message?.trim()) {
+      throw new ApiError(400, 'Subject and message are required');
+    }
+
+    const app = await Application.findById(req.params.id)
+      .populate('student', 'fullName email')
+      .populate('university', 'name');
+
+    if (!app) throw new ApiError(404, 'Application not found');
+
+    const uniId = String(app.university?._id || app.university);
+    if (req.user.role === 'university') {
+      if (!req.user.university || uniId !== String(req.user.university)) {
+        throw new ApiError(403, 'Unauthorized access to another university application');
+      }
+      if (app.routePath === 'VIA_ADMIN' && app.status === 'SUBMITTED') {
+        throw new ApiError(403, 'Application is pending Super Admin verification before university review');
+      }
+    }
+
+    // Optionally move status to DOCS_REQUESTED when valid
+    if (requestDocs && isValidStatusTransition(app.status, 'DOCS_REQUESTED')) {
+      app.status = 'DOCS_REQUESTED';
+      app.statusHistory.push({
+        status: 'DOCS_REQUESTED',
+        changedBy: req.user._id,
+        note: `Documents/info requested: ${subject.trim()}`,
+        at: new Date(),
+      });
+      await app.save();
+    } else if (requestDocs) {
+      app.statusHistory.push({
+        status: app.status,
+        changedBy: req.user._id,
+        note: `Info requested via email: ${subject.trim()}`,
+        at: new Date(),
+      });
+      await app.save();
+    }
+
+    // Append to Application MessageThread
+    const studentId = app.student?._id || app.student;
+    let thread = await MessageThread.findOne({ application: app._id });
+    if (!thread) {
+      const participants = [studentId];
+      if (app.submittedByAgent) participants.push(app.submittedByAgent);
+      thread = await MessageThread.create({
+        application: app._id,
+        participants,
+        messages: [],
+      });
+    }
+    thread.messages.push({
+      sender: req.user._id,
+      text: `[${subject.trim()}] ${message.trim()}`,
+      fileUrl: '',
+      sentAt: new Date(),
+    });
+    await thread.save();
+
+    await AuditLog.create({
+      actor: req.user._id,
+      action: 'CONTACT_APPLICANT',
+      targetEntity: 'Application',
+      targetId: app._id,
+      afterState: { status: app.status, requestDocs: Boolean(requestDocs) },
+      note: `Sent inquiry "${subject.trim()}" to ${app.student?.email || 'student'}`,
+    });
+
+    sendEmail({
+      to: app.student?.email || 'student@example.com',
+      subject: `[StudyBuddy • ${app.university?.name || 'Admissions'}] ${subject.trim()}`,
+      html: `<p>Hello ${app.student?.fullName || 'Applicant'},</p><p>${message.trim()}</p>`,
+    });
+
+    return successResponse(res, { application: app, thread }, 'Message and email sent to applicant');
   } catch (error) {
     next(error);
   }

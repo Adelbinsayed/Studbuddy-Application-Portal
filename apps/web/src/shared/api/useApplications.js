@@ -88,3 +88,27 @@ export function useRespondToOffer(id) {
     },
   });
 }
+
+/**
+ * Admin or University Staff contacts applicant via email + message thread
+ */
+export function useContactApplicant(id) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ subject, message, requestDocs = false }) => {
+      const response = await axiosClient.post(`/applications/${id}/contact`, {
+        subject,
+        message,
+        requestDocs,
+      });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminApplications'] });
+      queryClient.invalidateQueries({ queryKey: ['universityInbox'] });
+      queryClient.invalidateQueries({ queryKey: ['thread', id] });
+      queryClient.invalidateQueries({ queryKey: ['auditLogs'] });
+    },
+  });
+}

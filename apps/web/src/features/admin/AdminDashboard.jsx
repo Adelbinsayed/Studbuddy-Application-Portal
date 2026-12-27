@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Send, CheckCircle2, UserCheck, DollarSign, History, Filter, Search, Building2, Plus, BookOpen } from 'lucide-react';
+import { ShieldCheck, Send, CheckCircle2, UserCheck, DollarSign, History, Filter, Search, Building2, Plus, BookOpen, Eye } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import StatusBadge from '../../components/ui/StatusBadge';
 import EmptyState from '../../components/ui/EmptyState';
+import ApplicationReviewModal from '../../components/ui/ApplicationReviewModal';
 import AddUniversityModal from './AddUniversityModal';
 import AddCourseModal from './AddCourseModal';
 import { useUniversities } from '../../shared/api/useUniversities';
@@ -25,6 +26,7 @@ export default function AdminDashboard() {
   const [statusFilter, setStatusFilter] = useState('');
   const [addUniModalOpen, setAddUniModalOpen] = useState(false);
   const [selectedUniForCourse, setSelectedUniForCourse] = useState(null);
+  const [reviewApp, setReviewApp] = useState(null);
 
   const { data: appsResponse, isLoading: appsLoading } = useAdminApplications({ status: statusFilter });
   const { data: pendingAccounts = [], isLoading: accountsLoading } = usePendingAccounts();
@@ -79,7 +81,15 @@ export default function AdminDashboard() {
         <p className="font-satoshi text-brand-muted text-sm mt-1">
           System oversight • {analytics?.totalStudents ?? 0} Students • {analytics?.totalUniversities ?? universities.length} Universities • Central Inbox & Audit Logs
         </p>
-      </div>
+        {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
 
       {/* Metric Callouts */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -102,7 +112,15 @@ export default function AdminDashboard() {
           <div className="text-xs font-satoshi text-brand-muted uppercase font-bold">Audit Trail Events</div>
           <div className="font-jakarta font-extrabold text-2xl text-brand-text mt-1">{auditLogs.length}</div>
         </GlassCard>
-      </div>
+        {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
 
       {/* Tabs Header */}
       <div className="flex border-b border-brand-border overflow-x-auto">
@@ -129,7 +147,15 @@ export default function AdminDashboard() {
             </button>
           );
         })}
-      </div>
+        {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
 
       {/* TAB 1: CENTRAL INBOX */}
       {activeTab === 'inbox' && (
@@ -147,7 +173,15 @@ export default function AdminDashboard() {
               <option value="OFFER_RECEIVED">Offer Received</option>
               <option value="ENROLLED">Enrolled</option>
             </select>
-          </div>
+            {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
 
           <GlassCard className="p-0 overflow-hidden shadow-lg border-brand-border">
             {applications.length === 0 ? (
@@ -185,39 +219,65 @@ export default function AdminDashboard() {
                         <StatusBadge status={app.status} />
                       </td>
                       <td className="p-4 text-right">
-                        {app.status === 'SUBMITTED' ? (
+                        <div className="inline-flex items-center gap-2 justify-end">
                           <GlassButton
-                            variant="secondary"
+                            variant="outline"
                             size="sm"
-                            onClick={() => handleForward(app._id)}
+                            onClick={() => setReviewApp(app)}
                           >
-                            <Send className="w-3.5 h-3.5 mr-1" />
-                            Forward to Uni
+                            <Eye className="w-3.5 h-3.5 mr-1" />
+                            Review
                           </GlassButton>
-                        ) : app.routePath === 'VIA_ADMIN' && app.status === 'OFFER_RECEIVED' ? (
-                          <GlassButton
-                            variant="primary"
-                            size="sm"
-                            onClick={() => forwardToStudentMutation.mutate({ id: app._id })}
-                          >
-                            <Send className="w-3.5 h-3.5 mr-1" />
-                            Forward to Student
-                          </GlassButton>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Forwarded
-                          </span>
-                        )}
+                          {app.status === 'SUBMITTED' ? (
+                            <GlassButton
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => handleForward(app._id)}
+                            >
+                              <Send className="w-3.5 h-3.5 mr-1" />
+                              Forward to Uni
+                            </GlassButton>
+                          ) : app.routePath === 'VIA_ADMIN' && app.status === 'OFFER_RECEIVED' ? (
+                            <GlassButton
+                              variant="primary"
+                              size="sm"
+                              onClick={() => forwardToStudentMutation.mutate({ id: app._id })}
+                            >
+                              <Send className="w-3.5 h-3.5 mr-1" />
+                              Forward to Student
+                            </GlassButton>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Forwarded
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+              {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
             )}
           </GlassCard>
-        </div>
+          {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
       )}
 
       {/* TAB 2: ACCOUNT APPROVALS QUEUE */}
@@ -226,7 +286,15 @@ export default function AdminDashboard() {
           {pendingAccounts.length === 0 ? (
             <div className="p-12 text-center font-satoshi text-sm text-brand-muted">
               No pending partner registrations awaiting approval.
-            </div>
+              {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left font-satoshi text-sm">
@@ -266,7 +334,15 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
           )}
         </GlassCard>
       )}
@@ -277,7 +353,15 @@ export default function AdminDashboard() {
           {commissions.length === 0 ? (
             <div className="p-12 text-center font-satoshi text-sm text-brand-muted">
               No commission claims pending review.
-            </div>
+              {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left font-satoshi text-sm">
@@ -314,7 +398,15 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
           )}
         </GlassCard>
       )}
@@ -352,7 +444,15 @@ export default function AdminDashboard() {
                 ))}
               </tbody>
             </table>
-          </div>
+            {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
           )}
         </GlassCard>
       )}
@@ -366,7 +466,15 @@ export default function AdminDashboard() {
               <Plus className="w-4 h-4 mr-2" />
               Add New University
             </GlassButton>
-          </div>
+            {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
 
           <GlassCard className="p-0 overflow-hidden shadow-lg border-brand-border">
             <div className="overflow-x-auto">
@@ -412,9 +520,25 @@ export default function AdminDashboard() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
           </GlassCard>
-        </div>
+          {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
+      )}
+
+    </div>
       )}
 
       {/* Add University Modal */}
@@ -439,6 +563,14 @@ export default function AdminDashboard() {
             refetchUnis();
             alert('New course program added successfully!');
           }}
+        />
+      )}
+
+      {/* Application & Student Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
         />
       )}
 

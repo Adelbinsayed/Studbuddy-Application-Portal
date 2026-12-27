@@ -9,6 +9,7 @@ const store = {
   universities: [],
   courses: [],
   applications: [],
+  threads: [],
   auditLogs: [],
   commissions: [],
 };
@@ -135,6 +136,20 @@ vi.mock('../../src/models/AuditLog.js', () => ({
       const log = { _id: genId(), ...data };
       store.auditLogs.push(log);
       return log;
+    }),
+  },
+}));
+
+vi.mock('../../src/models/MessageThread.js', () => ({
+  MessageThread: {
+    findOne: vi.fn((filter = {}) => {
+      const found = store.threads.find((t) => matchFilter(t, filter)) || null;
+      return makeQuery(found ? makeDoc('threads', found) : null);
+    }),
+    create: vi.fn(async (data) => {
+      const doc = makeDoc('threads', { _id: genId(), ...data });
+      store.threads.push(doc);
+      return doc;
     }),
   },
 }));
@@ -380,5 +395,26 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     expect(analyticsRes.json.data.totalUniversities).toBe(60);
     expect(analyticsRes.json.data.totalStudents).toBe(100);
     expect(analyticsRes.json.data.byStatus.ACCEPTED).toBe(1);
+
+    // 11. Admin & University can contact applicant via email + message thread (and cross-uni is 403)
+    const contactRes = await api(`/api/applications/${viaAdminApp.json.data._id}/contact`, {
+      method: 'POST',
+      token: melbAdminToken,
+      body: {
+        subject: 'Official Transcript Needed',
+        message: 'Please upload your certified Bachelor transcript.',
+        requestDocs: true,
+      },
+    });
+    expect(contactRes.status).toBe(200);
+    expect(contactRes.json.data.application.status).toBe('DOCS_REQUESTED');
+    expect(contactRes.json.data.thread.messages).toHaveLength(1);
+
+    const crossUniContact = await api(`/api/applications/${directApp.json.data._id}/contact`, {
+      method: 'POST',
+      token: melbAdminToken,
+      body: { subject: 'Test', message: 'Should fail' },
+    });
+    expect(crossUniContact.status).toBe(403);
   });
 });

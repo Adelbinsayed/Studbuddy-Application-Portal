@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Gift, FileText, CheckCircle2, SlidersHorizontal, ExternalLink, Settings, X, AlertTriangle, Inbox } from 'lucide-react';
+import { Gift, FileText, CheckCircle2, SlidersHorizontal, ExternalLink, Settings, X, AlertTriangle, Inbox, Eye } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import StatusBadge from '../../components/ui/StatusBadge';
 import EmptyState from '../../components/ui/EmptyState';
+import ApplicationReviewModal from '../../components/ui/ApplicationReviewModal';
 import GlassInput from '../../components/ui/GlassInput';
 import {
   useUniversityInbox,
@@ -20,6 +21,7 @@ export default function UniversityInboxPage() {
   const updateRoutingMutation = useUpdateRoutingSettings();
 
   const [selectedApp, setSelectedApp] = useState(null);
+  const [reviewApp, setReviewApp] = useState(null);
   const [offerModalOpen, setOfferModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
@@ -221,17 +223,27 @@ export default function UniversityInboxPage() {
 
                     {/* Action */}
                     <td className="p-4 text-right">
-                      <GlassButton
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedApp(app);
-                          setOfferModalOpen(true);
-                        }}
-                      >
-                        <Gift className="w-3.5 h-3.5 mr-1" />
-                        Issue Offer
-                      </GlassButton>
+                      <div className="inline-flex items-center gap-2 justify-end">
+                        <GlassButton
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setReviewApp(app)}
+                        >
+                          <Eye className="w-3.5 h-3.5 mr-1" />
+                          Review
+                        </GlassButton>
+                        <GlassButton
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedApp(app);
+                            setOfferModalOpen(true);
+                          }}
+                        >
+                          <Gift className="w-3.5 h-3.5 mr-1" />
+                          Issue Offer
+                        </GlassButton>
+                      </div>
                     </td>
 
                   </tr>
@@ -260,6 +272,14 @@ export default function UniversityInboxPage() {
                     ))}
                   </select>
 
+                  <GlassButton
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setReviewApp(app)}
+                  >
+                    <Eye className="w-3.5 h-3.5 mr-1" />
+                    Review
+                  </GlassButton>
                   <GlassButton
                     variant="secondary"
                     size="sm"
@@ -393,6 +413,14 @@ export default function UniversityInboxPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Application & Student Eligibility Review Modal */}
+      {reviewApp && (
+        <ApplicationReviewModal
+          application={reviewApp}
+          onClose={() => setReviewApp(null)}
+        />
       )}
 
     </div>

@@ -13,7 +13,7 @@ import {
   Save,
   CheckCircle2,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -509,6 +509,7 @@ function AgentApplicationModal({ app, initialMode = 'view', onClose, onSave, isS
 }
 
 export default function AgentDashboard() {
+  const navigate = useNavigate();
   const user = tokenStorage.getUser();
   const { data: leads = [], isLoading: leadsLoading } = useAgentLeads();
   const { data: commResponse, isLoading: commLoading } = useAgentCommissions();
@@ -801,9 +802,13 @@ export default function AgentDashboard() {
                   </thead>
                   <tbody className="divide-y divide-brand-border">
                     {filteredLeads.map((lead) => (
-                      <tr key={lead._id} className="hover:bg-brand-bgSubtle/50 transition-colors">
+                      <tr
+                        key={lead._id}
+                        onClick={() => navigate(ROUTES.AGENT_STUDENT_DETAIL(lead._id))}
+                        className="hover:bg-brand-bgSubtle/70 transition-colors cursor-pointer"
+                      >
                         <td className="p-4">
-                          <div className="font-jakarta font-bold text-brand-text">{lead.fullName}</div>
+                          <div className="font-jakarta font-bold text-brand-primary hover:underline">{lead.fullName}</div>
                           <div className="text-xs text-brand-muted">{lead.email}</div>
                         </td>
                         <td className="p-4 text-brand-muted text-xs">{lead.phone || '—'}</td>
@@ -823,21 +828,14 @@ export default function AgentDashboard() {
                         <td className="p-4 text-xs text-brand-muted">
                           {new Date(lead.createdAt).toLocaleDateString()}
                         </td>
-                        <td className="p-4 text-right">
+                        <td className="p-4 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => setSelectedLead({ lead, mode: 'view' })}
-                              className="px-2.5 py-1.5 rounded-lg border border-brand-border text-xs font-jakarta font-semibold text-brand-text hover:bg-brand-bgSubtle inline-flex items-center gap-1 cursor-pointer"
+                              onClick={() => navigate(ROUTES.AGENT_STUDENT_DETAIL(lead._id))}
+                              className="px-3 py-1.5 rounded-lg bg-brand-primary text-white text-xs font-jakarta font-semibold hover:bg-brand-primary-hover inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <Eye className="w-3.5 h-3.5" /> View
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedLead({ lead, mode: 'edit' })}
-                              className="px-2.5 py-1.5 rounded-lg bg-brand-primary text-white text-xs font-jakarta font-semibold hover:bg-brand-primary-hover inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <Pencil className="w-3.5 h-3.5" /> Edit
+                              <Eye className="w-3.5 h-3.5" /> Open Student
                             </button>
                           </div>
                         </td>

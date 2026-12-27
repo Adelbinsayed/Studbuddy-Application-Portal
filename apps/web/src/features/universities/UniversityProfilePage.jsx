@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   MapPin,
   BookOpen,
@@ -30,6 +30,9 @@ import { toggleCompareUni } from './ComparePage';
 export default function UniversityProfilePage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const forStudentId = searchParams.get('forStudentId') || '';
+  const forStudentName = searchParams.get('forStudentName') || '';
   const user = tokenStorage.getUser();
   const [activeTab, setActiveTab] = useState('courses');
   const [selectedCourseForApply, setSelectedCourseForApply] = useState(null);
@@ -175,6 +178,23 @@ export default function UniversityProfilePage() {
 
         </div>
       </section>
+
+      {/* Logged-In Agent Student Context Banner */}
+      {user?.role === 'agent' && forStudentId && (
+        <section className="max-w-6xl mx-auto px-4 pt-6">
+          <div className="p-4 rounded-xl bg-amber-100 border border-amber-400 flex flex-wrap items-center justify-between gap-3">
+            <div className="font-satoshi text-sm text-brand-text">
+              Applying on behalf of <strong>{forStudentName || 'Student Lead'}</strong> — select a degree course below to submit to Super Admin.
+            </div>
+            <Link
+              to={ROUTES.AGENT_STUDENT_DETAIL(forStudentId)}
+              className="text-xs font-jakarta font-bold text-brand-primary hover:underline"
+            >
+              ← Back to Student Profile
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Logged-In Student Match Score Panel */}
       {user?.role === 'student' && matchResult && (
@@ -480,11 +500,17 @@ export default function UniversityProfilePage() {
         <ApplyModal
           course={selectedCourseForApply}
           university={university}
+          defaultStudentId={forStudentId}
           onClose={() => setSelectedCourseForApply(null)}
           onSuccess={() => {
             setSelectedCourseForApply(null);
-            alert('🎉 Application submitted successfully! Redirecting to your Applications pipeline...');
-            navigate(ROUTES.STUDENT_APPLICATIONS);
+            if (user?.role === 'agent') {
+              alert('🎉 Application submitted to Super Admin gateway!');
+              navigate(forStudentId ? ROUTES.AGENT_STUDENT_DETAIL(forStudentId) : ROUTES.AGENT_DASHBOARD);
+            } else {
+              alert('🎉 Application submitted successfully! Redirecting to your Applications pipeline...');
+              navigate(ROUTES.STUDENT_APPLICATIONS);
+            }
           }}
         />
       )}

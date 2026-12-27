@@ -36,7 +36,9 @@ function computeCardScore(uni) {
 }
 
 export default function UniversitySearchPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const forStudentId = searchParams.get('forStudentId') || '';
+  const forStudentName = searchParams.get('forStudentName') || '';
 
   // Filters State
   const [selectedCountry, setSelectedCountry] = useState(searchParams.get('country') || '');
@@ -141,6 +143,40 @@ export default function UniversitySearchPage() {
   return (
     <div className="min-h-screen bg-paper text-ink">
       <div className="max-w-[1240px] mx-auto px-5 pt-10 pb-28">
+        {/* Agent Student Context Banner */}
+        {forStudentId && (
+          <div className="mb-6 bg-amber-pale border-2 border-ink rounded-[12px] p-4 flex flex-wrap items-center justify-between gap-3 shadow-hard">
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-ink-soft">
+                Agent Application Mode · Routed to Super Admin
+              </p>
+              <p className="font-display font-semibold text-[1.15rem] text-ink">
+                Applying on behalf of: <span className="text-brand-primary">{forStudentName || 'Student Lead'}</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                to={ROUTES.AGENT_STUDENT_DETAIL(forStudentId)}
+                className="h-9 px-3 rounded-[8px] border border-ink bg-paper text-ink font-mono text-[11px] font-semibold inline-flex items-center hover:bg-paper-deep"
+              >
+                ← Back to Student
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete('forStudentId');
+                  next.delete('forStudentName');
+                  setSearchParams(next);
+                }}
+                className="h-9 px-3 rounded-[8px] bg-ink text-paper font-mono text-[11px] font-semibold cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Breadcrumb & Editorial Header */}
         <Reveal className="mb-8">
           <p className="font-mono text-[10.5px] tracking-[0.24em] uppercase text-ink-faint flex items-center gap-2">
@@ -532,10 +568,14 @@ export default function UniversitySearchPage() {
 
                         <div className="mt-auto flex items-center gap-2 pt-1">
                           <Link
-                            to={ROUTES.UNIVERSITY_DETAIL(uni._id)}
+                            to={
+                              forStudentId
+                                ? `${ROUTES.UNIVERSITY_DETAIL(uni._id)}?forStudentId=${encodeURIComponent(forStudentId)}&forStudentName=${encodeURIComponent(forStudentName)}`
+                                : ROUTES.UNIVERSITY_DETAIL(uni._id)
+                            }
                             className="flex-1 h-10 inline-flex items-center justify-center gap-1.5 bg-ink text-paper rounded-[8px] font-bold text-[12.5px] hover:bg-brand-primary transition-colors"
                           >
-                            View Profile &amp; Apply →
+                            {forStudentId ? 'Select University & Degree →' : 'View Profile & Apply →'}
                           </Link>
                           <button
                             type="button"

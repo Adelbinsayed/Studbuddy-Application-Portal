@@ -20,6 +20,7 @@ import StudentApplicationsPage from '../features/applications/StudentApplication
 import ApplicationDetailPage from '../features/applications/ApplicationDetailPage';
 
 import AgentDashboard from '../features/agents/AgentDashboard';
+import AgentStudentDetailPage from '../features/agents/AgentStudentDetailPage';
 import UniversityInboxPage from '../features/university-portal/UniversityInboxPage';
 import AdminDashboard from '../features/admin/AdminDashboard';
 
@@ -51,6 +52,7 @@ export default function AppRouter() {
             {/* Agent Protected Routes */}
             <Route element={<ProtectedRoute allowedRoles={['agent']} />}>
               <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
+              <Route path={ROUTES.AGENT_STUDENT_DETAIL()} element={<AgentStudentDetailPage />} />
             </Route>
 
             {/* University Protected Routes */}

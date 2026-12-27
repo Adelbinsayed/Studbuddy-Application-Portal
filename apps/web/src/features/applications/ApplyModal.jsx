@@ -6,14 +6,14 @@ import { useCreateApplication } from '../../shared/api/useApplications';
 import { useAgentLeads } from '../../shared/api/useAgentPortal';
 import { tokenStorage } from '../../lib/tokenStorage';
 
-export default function ApplyModal({ course, university, onClose, onSuccess }) {
+export default function ApplyModal({ course, university, defaultStudentId = '', onClose, onSuccess }) {
   const user = tokenStorage.getUser();
   const isAgent = user?.role === 'agent';
   const createApplicationMutation = useCreateApplication();
   const { data: leads = [] } = useAgentLeads();
 
   const [intake, setIntake] = useState(course?.intakes?.[0] || 'September 2026');
-  const [targetStudentId, setTargetStudentId] = useState('');
+  const [targetStudentId, setTargetStudentId] = useState(defaultStudentId || '');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 

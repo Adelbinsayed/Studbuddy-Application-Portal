@@ -20,6 +20,7 @@ export const ROUTES = {
 
   // Agent Routes
   AGENT_DASHBOARD: '/agent/dashboard',
+  AGENT_STUDENT_DETAIL: (id: string = ':id') => `/agent/students/${id}`,
   AGENT_LEADS: '/agent/leads',
   AGENT_COMMISSIONS: '/agent/commissions',
 

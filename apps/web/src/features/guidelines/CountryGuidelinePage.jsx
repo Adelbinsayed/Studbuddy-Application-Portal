@@ -1,25 +1,26 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  ShieldCheck,
-  FileText,
-  Clock,
-  DollarSign,
   CheckSquare,
-  ArrowLeft,
   GraduationCap,
   Landmark,
   Stethoscope,
   PlaneTakeoff,
   AlertCircle,
+  DollarSign,
   Building,
   CheckCircle2,
 } from 'lucide-react';
-import GlassCard from '../../components/ui/GlassCard';
-import GlassButton from '../../components/ui/GlassButton';
+import {
+  Barcode,
+  DepartureLinkButton,
+  MonoTag,
+  Reveal,
+  Stamp,
+} from '../../components/ui/DepartureAtoms';
 import { useGuidelines } from '../../shared/api/useUniversities';
 import { ROUTES } from '../../lib/routes';
-import { VISA_COUNTRIES } from '../../shared/utils';
+import { VISA_COUNTRIES, getCountryImage } from '../../shared/utils';
 
 export default function CountryGuidelinePage() {
   const { country = 'Malaysia' } = useParams();
@@ -45,11 +46,11 @@ export default function CountryGuidelinePage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center">
-        <GlassCard className="animate-pulse p-12 space-y-4">
-          <div className="h-8 bg-gray-200 rounded w-1/2 mx-auto" />
-          <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto" />
-        </GlassCard>
+      <div className="max-w-[1240px] mx-auto px-5 py-16">
+        <div className="bg-paper border border-ink/20 rounded-[14px] p-12 space-y-4 animate-pulse">
+          <div className="h-8 bg-paper-deep rounded w-1/2 mx-auto" />
+          <div className="h-4 bg-paper-warm rounded w-3/4 mx-auto" />
+        </div>
       </div>
     );
   }
@@ -297,222 +298,307 @@ export default function CountryGuidelinePage() {
   const steps = getCountrySteps(activeCountryObj.name);
 
   return (
-    <div className="min-h-screen bg-[#FCFDFB] py-10 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-8">
-      
-      {/* Back Link */}
-      <Link to={ROUTES.UNIVERSITIES} className="inline-flex items-center gap-2 font-satoshi text-sm text-brand-primary hover:underline">
-        <ArrowLeft className="w-4 h-4" />
-        Back to University Search
-      </Link>
+    <div className="min-h-screen bg-paper text-ink pb-28">
+      {/* Country Hero Banner */}
+      <section className="relative bg-ink text-paper overflow-hidden meridians noise">
+        <img
+          src={getCountryImage(activeCountryObj.name)}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover opacity-25"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/45" />
+        <div className="relative max-w-[1240px] mx-auto px-5 pt-10 pb-14">
+          <Reveal>
+            <p className="font-mono text-[10.5px] tracking-[0.24em] uppercase text-paper/50 flex items-center gap-2">
+              <Link to={ROUTES.HOME} className="hover:text-amber transition-colors">
+                Home
+              </Link>
+              <span>/</span>
+              <span className="text-amber">Visa guidelines</span>
+            </p>
 
-      {/* Header Banner */}
-      <div className="border-b border-brand-border pb-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-brand-primary/10 text-brand-primary font-jakarta font-semibold text-xs mb-3">
-          <ShieldCheck className="w-4 h-4" />
-          Official Visa & Admission Guide for Bangladeshi Students
-        </div>
-        <h1 className="font-jakarta font-extrabold text-3xl sm:text-4xl text-brand-primary flex items-center gap-3">
-          <span>{activeCountryObj.flag}</span>
-          Study in {activeCountryObj.name} — Complete Guidelines
-        </h1>
-        <p className="font-satoshi text-brand-muted text-sm sm:text-base mt-2 max-w-3xl">
-          Select a destination country tab below to view country-specific visa procedures, bank statement rules, and document checklists.
-        </p>
-      </div>
+            {/* Country Selection Tabs */}
+            <div className="mt-6 flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1">
+              {VISA_COUNTRIES.map((c) => {
+                const isActive = c.code.toLowerCase() === activeCountryObj.code.toLowerCase();
+                return (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => handleSelectCountry(c.code)}
+                    className={`shrink-0 h-11 px-4 rounded-[9px] border font-bold text-[12.5px] flex items-center gap-2 transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-amber text-ink border-amber shadow-hard-amber'
+                        : 'border-paper/20 text-paper/70 hover:border-amber/60 hover:text-amber'
+                    }`}
+                  >
+                    <span className="text-[15px]">{c.flag}</span>
+                    <span>{c.name}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-      {/* COUNTRY SELECTION TABS BAR (All 10 Countries) */}
-      <div className="space-y-2">
-        <span className="text-xs font-jakarta font-bold text-brand-primary uppercase tracking-wider block">
-          Select Country Guideline Tab:
-        </span>
-        
-        <div className="flex gap-2 overflow-x-auto pb-3 pt-1 scrollbar-none">
-          {VISA_COUNTRIES.map((c) => {
-            const isActive = c.code.toLowerCase() === activeCountryObj.code.toLowerCase();
-            return (
-              <button
-                key={c.code}
-                onClick={() => handleSelectCountry(c.code)}
-                className={`flex items-center gap-2 py-2.5 px-4 rounded-xl font-jakarta font-bold text-xs whitespace-nowrap transition-all border min-h-[44px] touch-manipulation ${
-                  isActive
-                    ? 'bg-brand-primary text-white border-brand-primary shadow-md scale-[1.02]'
-                    : 'bg-white text-brand-text border-brand-border hover:bg-brand-bgSubtle hover:border-brand-primary/40'
-                }`}
-              >
-                <span className="text-base">{c.flag}</span>
-                <span>{c.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Quick Stats Grid for Active Country */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <GlassCard className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-brand-primary/10 flex items-center justify-center text-brand-primary shrink-0">
-            <Clock className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="text-xs font-satoshi text-brand-muted uppercase block font-semibold">Processing Timeline ({activeCountryObj.name})</span>
-            <span className="font-jakarta font-bold text-lg text-brand-text">{guideline?.estimatedProcessingTime || '4–8 Weeks'}</span>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-brand-accent/20 flex items-center justify-center text-brand-text shrink-0">
-            <DollarSign className="w-6 h-6 text-brand-primary" />
-          </div>
-          <div>
-            <span className="text-xs font-satoshi text-brand-muted uppercase block font-semibold">Monthly Living Expense</span>
-            <span className="font-jakarta font-bold text-lg text-brand-text">{guideline?.livingCostSummary || 'Varies by city'}</span>
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* Section 1: Detailed 5-Step Process Roadmap for Active Country */}
-      <div className="space-y-6">
-        <div className="border-b border-brand-border pb-3">
-          <h2 className="font-jakarta font-extrabold text-2xl text-brand-primary flex items-center gap-2">
-            <FileText className="w-6 h-6 text-brand-accent" />
-            Step-by-Step Visa Procedure for {activeCountryObj.name}
-          </h2>
-          <p className="font-satoshi text-xs text-brand-muted mt-1">
-            Follow this 5-step roadmap tailored specifically for {activeCountryObj.name} student visa filing from Bangladesh.
-          </p>
-        </div>
-
-        <div className="space-y-5">
-          {steps.map((item) => {
-            const Icon = item.icon;
-            return (
-              <GlassCard key={item.step} className="p-6 sm:p-8 relative overflow-hidden">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-brand-primary text-white font-jakarta font-extrabold text-lg flex items-center justify-center shrink-0 shadow-md">
-                    {item.step}
-                  </div>
-
-                  <div className="flex-1 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Icon className="w-5 h-5 text-brand-primary" />
-                      <h3 className="font-jakarta font-bold text-xl text-brand-text">
-                        {item.title}
-                      </h3>
-                    </div>
-
-                    <p className="font-satoshi text-sm text-brand-text leading-relaxed">
-                      {item.description}
-                    </p>
-
-                    <div className="bg-brand-bgSubtle p-3 rounded-lg border border-brand-border space-y-1.5">
-                      {item.details.map((detail, dIdx) => (
-                        <div key={dIdx} className="flex items-center gap-2 text-xs font-satoshi text-brand-muted">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>{detail}</span>
-                        </div>
-                      ))}
-                    </div>
+            <div className="mt-8 flex flex-wrap items-start justify-between gap-8">
+              <div className="max-w-2xl">
+                <div className="flex items-center gap-4">
+                  <span className="font-display font-semibold text-[3.2rem] leading-none">
+                    {activeCountryObj.flag}
+                  </span>
+                  <div>
+                    <MonoTag className="text-amber">Route briefing · {activeCountryObj.name}</MonoTag>
+                    <h1 className="font-display font-semibold text-[clamp(2.1rem,4.6vw,3.3rem)] leading-[1.04] tracking-tight mt-1.5">
+                      Study in <em className="italic text-amber">{activeCountryObj.name}.</em>
+                    </h1>
                   </div>
                 </div>
-              </GlassCard>
-            );
-          })}
+                <p className="mt-5 text-[15px] leading-relaxed text-paper/80">
+                  {guideline?.visaProcessSummary ||
+                    `Tailored student visa roadmap, bank solvency rules, and verified document checklist for ${activeCountryObj.name} from Bangladesh.`}
+                </p>
+              </div>
+              <div className="hidden lg:block shrink-0">
+                <Stamp tone="amber" rotate={6} className="!text-[12px] !px-4 !py-2.5">
+                  Verified 2026
+                </Stamp>
+              </div>
+            </div>
+
+            {/* Fact Strip */}
+            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-paper/[0.05] border border-paper/15 rounded-[10px] px-4 py-3.5 backdrop-blur-sm">
+                <p className="font-mono text-[9px] tracking-[0.24em] uppercase text-paper/45">
+                  Processing Timeline
+                </p>
+                <p className="font-mono font-semibold text-[13.5px] text-amber mt-1.5">
+                  {guideline?.estimatedProcessingTime || '4–8 Weeks'}
+                </p>
+              </div>
+              <div className="bg-paper/[0.05] border border-paper/15 rounded-[10px] px-4 py-3.5 backdrop-blur-sm">
+                <p className="font-mono text-[9px] tracking-[0.24em] uppercase text-paper/45">
+                  Monthly Living Cost
+                </p>
+                <p className="font-mono font-semibold text-[13.5px] text-amber mt-1.5">
+                  {guideline?.livingCostSummary || 'Varies by city'}
+                </p>
+              </div>
+              <div className="bg-paper/[0.05] border border-paper/15 rounded-[10px] px-4 py-3.5 backdrop-blur-sm">
+                <p className="font-mono text-[9px] tracking-[0.24em] uppercase text-paper/45">
+                  Checklist Progress
+                </p>
+                <p className="font-mono font-semibold text-[13.5px] text-amber mt-1.5">
+                  {Object.values(checkedDocs).filter(Boolean).length} / {guideline?.documentChecklist?.length || 0} Ready
+                </p>
+              </div>
+              <div className="bg-paper/[0.05] border border-paper/15 rounded-[10px] px-4 py-3.5 backdrop-blur-sm">
+                <p className="font-mono text-[9px] tracking-[0.24em] uppercase text-paper/45">
+                  Bank Transfer Rule
+                </p>
+                <p className="font-mono font-semibold text-[13.5px] text-amber mt-1.5">
+                  BD Bank Student File
+                </p>
+              </div>
+            </div>
+          </Reveal>
         </div>
-      </div>
+      </section>
 
-      {/* Section 2: Country Process Overview */}
-      <GlassCard className="p-8 space-y-4 bg-gradient-to-r from-[#FCFDFB] to-brand-primary/5">
-        <h2 className="font-jakarta font-bold text-2xl text-brand-primary flex items-center gap-2">
-          <Building className="w-6 h-6" />
-          Official Embassy Guidance ({activeCountryObj.name})
-        </h2>
-        <p className="font-satoshi text-brand-text text-base leading-relaxed">
-          {guideline?.visaProcessSummary}
-        </p>
-      </GlassCard>
-
-      {/* Section 3: Interactive Required Document Checklist for Active Country */}
-      <GlassCard className="p-8 space-y-6">
-        <div className="flex items-center justify-between border-b border-brand-border pb-4">
+      {/* Main Content Grid */}
+      <div className="max-w-[1240px] mx-auto px-5 pt-14 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-10 items-start">
+        {/* Left Column: 5-Step Visa Timeline + Embassy Advice */}
+        <div className="space-y-10">
           <div>
-            <h2 className="font-jakarta font-bold text-2xl text-brand-primary flex items-center gap-2">
-              <CheckSquare className="w-6 h-6" />
-              Document Checklist ({activeCountryObj.name})
-            </h2>
-            <p className="font-satoshi text-xs text-brand-muted mt-1">
-              Check off items as you prepare your physical file for embassy submission.
+            <div className="flex items-center gap-4">
+              <span className="w-10 h-10 rounded-full bg-ink text-amber grid place-items-center font-mono font-bold text-[12px]">
+                A
+              </span>
+              <h2 className="font-display font-semibold text-[clamp(1.5rem,2.8vw,2rem)] tracking-tight">
+                The five-step visa timeline
+              </h2>
+            </div>
+
+            <div className="relative pl-2 mt-8">
+              <div className="space-y-4">
+                {steps.map((item, i) => {
+                  const Icon = item.icon;
+                  return (
+                    <Reveal key={item.step} delay={i * 75} className="relative flex gap-5 group">
+                      <div className="relative z-10 shrink-0 w-[52px] h-[52px] rounded-[10px] bg-paper border-2 border-ink grid place-items-center font-mono font-bold text-[13px] shadow-hard group-hover:bg-amber transition-colors duration-300">
+                        {item.step}
+                      </div>
+                      <div className="flex-1 bg-paper border border-ink/15 rounded-[12px] p-5 group-hover:border-ink group-hover:shadow-ticket transition-all duration-300">
+                        <div className="flex items-center gap-2">
+                          <Icon className="w-4 h-4 text-brand-primary shrink-0" />
+                          <h3 className="font-display font-semibold text-[1.2rem] leading-snug text-ink">
+                            {item.title}
+                          </h3>
+                        </div>
+                        <p className="text-[13.5px] text-ink-soft leading-relaxed mt-2">
+                          {item.description}
+                        </p>
+                        <div className="mt-3 bg-paper-warm border border-ink/10 rounded-[8px] p-3 space-y-1.5">
+                          {item.details.map((detail, dIdx) => (
+                            <div key={dIdx} className="flex items-center gap-2 text-[12px] text-ink-soft">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-stamp shrink-0" />
+                              <span>{detail}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </Reveal>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Embassy Guidance Card */}
+          <div className="bg-paper-warm border border-ink rounded-[14px] p-6 sm:p-8 shadow-ticket space-y-3">
+            <div className="flex items-center gap-2 text-brand-primary">
+              <Building className="w-5 h-5" />
+              <MonoTag className="text-brand-primary">Official Embassy Guidance ({activeCountryObj.name})</MonoTag>
+            </div>
+            <p className="text-[14px] text-ink-soft leading-relaxed">
+              {guideline?.visaProcessSummary}
             </p>
           </div>
-          <span className="text-xs font-jakarta font-bold text-brand-primary bg-brand-primary/10 px-3 py-1 rounded-pill">
-            {Object.values(checkedDocs).filter(Boolean).length} / {guideline?.documentChecklist?.length || 0} Ready
-          </span>
-        </div>
 
-        <div className="space-y-3">
-          {guideline?.documentChecklist?.map((doc, idx) => {
-            const isDone = checkedDocs[idx];
-            return (
-              <div
-                key={idx}
-                onClick={() => toggleDoc(idx)}
-                className={`flex items-start gap-3 p-4 rounded-xl border transition-all cursor-pointer select-none ${
-                  isDone
-                    ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
-                    : 'bg-brand-bgSubtle border-brand-border text-brand-text hover:bg-brand-primary/5'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={Boolean(isDone)}
-                  onChange={() => toggleDoc(idx)}
-                  className="mt-0.5 w-5 h-5 text-brand-primary rounded accent-brand-primary cursor-pointer"
-                />
-                <span className={`font-satoshi text-sm font-medium ${isDone ? 'line-through opacity-80' : ''}`}>
-                  {doc}
+          {/* Pro Advice for Bangladeshi Applicants */}
+          <div className="bg-amber/15 border border-ink rounded-[14px] p-6 sm:p-8 space-y-4">
+            <h3 className="font-display font-semibold text-[1.25rem] text-ink flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-amber-deep shrink-0" />
+              Pro Tips for {activeCountryObj.name} Applicants from Bangladesh
+            </h3>
+            <ul className="space-y-2.5 text-[13px] text-ink-soft leading-relaxed">
+              <li className="flex items-start gap-2">
+                <span className="font-mono font-bold text-ink">01.</span>
+                <span>
+                  <strong className="text-ink">Document Attestation:</strong> All academic marksheets and graduation certificates must be attested by the issuing Education Board, Ministry of Education, and Ministry of Foreign Affairs (MOFA) in Segunbagicha, Dhaka.
                 </span>
-              </div>
-            );
-          })}
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="font-mono font-bold text-ink">02.</span>
+                <span>
+                  <strong className="text-ink">Bank Solvency:</strong> Financial sponsor bank accounts should clearly show regular transaction history. Avoid sudden large lump-sum deposits right before visa filing.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="font-mono font-bold text-ink">03.</span>
+                <span>
+                  <strong className="text-ink">Student File:</strong> Always transfer university tuition fees through an official Bank Student File opened at a Bangladesh Bank authorized dealer bank (e.g. City Bank, EBL, BRAC Bank, Prime Bank).
+                </span>
+              </li>
+            </ul>
+          </div>
         </div>
-      </GlassCard>
 
-      {/* Section 4: Pro Advice for Bangladeshi Applicants */}
-      <GlassCard className="p-8 space-y-4 border-amber-300 bg-amber-50/50">
-        <h3 className="font-jakarta font-bold text-xl text-amber-900 flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-amber-600" />
-          Pro Tips for {activeCountryObj.name} Applicants from Bangladesh
-        </h3>
-        <ul className="space-y-2.5 font-satoshi text-xs text-amber-950">
-          <li className="flex items-start gap-2">
-            <span className="font-bold">•</span>
-            <span><strong>Document Attestation:</strong> All academic marksheets and graduation certificates must be attested by the issuing Education Board, Ministry of Education, and Ministry of Foreign Affairs (MOFA) in Segunbagicha, Dhaka.</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="font-bold">•</span>
-            <span><strong>Bank Solvency:</strong> Financial sponsor bank accounts should clearly show regular transaction history. Avoid sudden large lump-sum deposits right before visa filing.</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="font-bold">•</span>
-            <span><strong>Student File:</strong> Always transfer university tuition fees through an official Bank Student File opened at a Bangladesh Bank authorized dealer bank (e.g. City Bank, EBL, BRAC Bank, Prime Bank).</span>
-          </li>
-        </ul>
-      </GlassCard>
+        {/* Right Sidebar: Interactive Document Checklist + Quick Links + Counsellor */}
+        <div className="space-y-6 lg:sticky lg:top-[100px]">
+          <Reveal>
+            <div className="bg-ink text-paper rounded-[14px] p-6 relative overflow-hidden noise border border-ink">
+              <div className="flex items-center justify-between mb-4">
+                <MonoTag className="text-amber">Documents checklist</MonoTag>
+                <Barcode className="h-4 w-16 text-paper/30" bars={16} />
+              </div>
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-paper/60 mb-4">
+                {Object.values(checkedDocs).filter(Boolean).length} / {guideline?.documentChecklist?.length || 0} ITEMS PREPARED
+              </p>
 
-      {/* CTA Banner */}
-      <GlassCard className="p-8 text-center bg-brand-primary text-brand-surface space-y-4 shadow-2xl">
-        <h3 className="font-jakarta font-extrabold text-2xl text-white">
-          Ready to Start Your {activeCountryObj.name} Application?
-        </h3>
-        <p className="font-satoshi text-sm text-gray-200 max-w-xl mx-auto">
-          Apply online through StudyBuddy. Our automated system checks your eligibility and guides you through every step.
-        </p>
-        <Link to={ROUTES.UNIVERSITIES} className="inline-block pt-2">
-          <GlassButton variant="secondary" size="lg">
-            Explore {activeCountryObj.name} Universities
-          </GlassButton>
-        </Link>
-      </GlassCard>
+              <ul className="space-y-2.5">
+                {guideline?.documentChecklist?.map((doc, idx) => {
+                  const isDone = Boolean(checkedDocs[idx]);
+                  return (
+                    <li
+                      key={idx}
+                      onClick={() => toggleDoc(idx)}
+                      className={`flex items-start gap-3 p-3 rounded-[9px] border transition-all cursor-pointer select-none ${
+                        isDone
+                          ? 'bg-amber/15 border-amber/50 text-paper'
+                          : 'bg-paper/[0.04] border-paper/15 text-paper/85 hover:border-amber/40'
+                      }`}
+                    >
+                      <span
+                        className={`mt-0.5 w-[18px] h-[18px] shrink-0 grid place-items-center rounded-[4px] border ${
+                          isDone
+                            ? 'bg-amber border-amber text-ink'
+                            : 'bg-paper/10 border-paper/30 text-transparent'
+                        }`}
+                      >
+                        <CheckSquare className="w-3 h-3" />
+                      </span>
+                      <span className={`text-[13px] leading-snug ${isDone ? 'line-through opacity-75' : ''}`}>
+                        {doc}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
 
+              <div className="mt-6 pt-5 border-t border-dashed border-paper/20">
+                <DepartureLinkButton
+                  to={`${ROUTES.UNIVERSITIES}?country=${encodeURIComponent(activeCountryObj.name)}`}
+                  variant="primary"
+                  size="md"
+                  className="w-full"
+                >
+                  Explore {activeCountryObj.name} Universities →
+                </DepartureLinkButton>
+              </div>
+            </div>
+          </Reveal>
+
+          <Reveal delay={100}>
+            <div className="bg-paper border border-ink rounded-[14px] p-6 shadow-ticket">
+              <MonoTag className="text-brand-primary">While you wait</MonoTag>
+              <ul className="mt-4 space-y-3 text-[13.5px]">
+                <li>
+                  <Link
+                    to={`${ROUTES.UNIVERSITIES}?country=${encodeURIComponent(activeCountryObj.name)}`}
+                    className="flex items-center justify-between gap-3 font-semibold hover:text-brand-primary transition-colors"
+                  >
+                    Universities in {activeCountryObj.name}
+                    <span className="font-mono text-[10px] text-ink-faint">BROWSE →</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/services"
+                    className="flex items-center justify-between gap-3 font-semibold hover:text-brand-primary transition-colors"
+                  >
+                    Housing &amp; pickup in {activeCountryObj.name}
+                    <span className="font-mono text-[10px] text-ink-faint">MARKETPLACE →</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to={ROUTES.COMPARE}
+                    className="flex items-center justify-between gap-3 font-semibold hover:text-brand-primary transition-colors"
+                  >
+                    Compare your shortlist
+                    <span className="font-mono text-[10px] text-ink-faint">UP TO 4 →</span>
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </Reveal>
+
+          <Reveal delay={160}>
+            <div className="border-2 border-dashed border-ink/30 rounded-[14px] p-5 text-center bg-paper-warm/60">
+              <Stamp tone="red" rotate={-4}>Counsellor desk</Stamp>
+              <p className="text-[13px] text-ink-soft leading-relaxed mt-4">
+                Confused by bank solvency rules? Our Dhaka desk reviews your documents free before you file.
+              </p>
+              <a
+                href="tel:+8801805758888"
+                className="mt-3 inline-block font-mono font-semibold text-[13px] text-brand-primary u-sweep"
+              >
+                +880 1805-758888
+              </a>
+            </div>
+          </Reveal>
+        </div>
+      </div>
     </div>
   );
 }

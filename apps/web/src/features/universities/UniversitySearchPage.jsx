@@ -1,19 +1,42 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Filter, X, Search, GraduationCap, MapPin, ChevronRight, SlidersHorizontal, BookOpen, Sparkles, Scale } from 'lucide-react';
-import GlassCard from '../../components/ui/GlassCard';
-import GlassButton from '../../components/ui/GlassButton';
+import { Link, useSearchParams } from 'react-router-dom';
+import { X, Search, GraduationCap, SlidersHorizontal, Sparkles, Scale } from 'lucide-react';
+import {
+  Barcode,
+  DepartureButton,
+  MatchRing,
+  MonoTag,
+  Reveal,
+  Stamp,
+} from '../../components/ui/DepartureAtoms';
 import { useUniversities } from '../../shared/api/useUniversities';
 import { axiosClient } from '../../lib/axiosClient';
 import { formatBDT, DESTINATIONS, SUBJECTS, getCountryImage } from '../../shared/utils';
-import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES } from '../../lib/routes';
 import { getCompareList, toggleCompareUni } from './ComparePage';
 
+const COUNTRY_CODES = {
+  Australia: { code: 'MEL / SYD', flag: '🇦🇺' },
+  Malaysia: { code: 'KUL', flag: '🇲🇾' },
+  Finland: { code: 'HEL', flag: '🇫🇮' },
+  China: { code: 'PEK / PVG', flag: '🇨🇳' },
+  'South Korea': { code: 'ICN', flag: '🇰🇷' },
+  Hungary: { code: 'BUD', flag: '🇭🇺' },
+  Lithuania: { code: 'VNO', flag: '🇱🇹' },
+};
+
+function computeCardScore(uni) {
+  let score = 74;
+  if (uni.applicationFeeBDT === 0) score += 8;
+  if (uni.scholarships?.length > 0) score += 8;
+  if (uni.postStudyWorkAvailable !== false) score += 5;
+  const ielts = uni.courses?.[0]?.requirements?.minEnglishScore ?? 6.0;
+  if (ielts <= 6.0) score += 3;
+  return Math.min(98, score);
+}
+
 export default function UniversitySearchPage() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const user = tokenStorage.getUser();
 
   // Filters State
   const [selectedCountry, setSelectedCountry] = useState(searchParams.get('country') || '');
@@ -107,123 +130,511 @@ export default function UniversitySearchPage() {
     selectedCountry || selectedLevel || selectedSubject || maxTuition || maxIelts || noAppFee || hasScholarship || postStudyWork || searchQuery
   );
 
+  const selClass =
+    'h-10 bg-paper-warm border border-ink/20 rounded-[8px] px-3 text-[12.5px] font-semibold text-ink outline-none focus:border-ink cursor-pointer w-full';
+
+  const toggleChipClass = (on) =>
+    `h-9 px-3.5 rounded-full border font-mono text-[10px] tracking-[0.12em] uppercase font-semibold transition-all cursor-pointer ${
+      on ? 'bg-ink text-amber border-ink shadow-hard' : 'border-ink/30 text-ink-soft hover:border-ink hover:text-ink bg-paper'
+    }`;
+
   return (
-    <div className="min-h-screen bg-[#FCFDFB] pb-16 pt-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      
-      {/* Header Banner */}
-      <div className="mb-8 text-center md:text-left">
-        <h1 className="font-jakarta font-extrabold text-3xl sm:text-4xl text-brand-primary">
-          Explore Partner Universities & Courses
-        </h1>
-        <p className="font-satoshi text-brand-muted text-sm sm:text-base mt-2">
-          Discover verified study abroad destinations for Bangladeshi students with transparent tuition & requirements.
-        </p>
-      </div>
-
-      {/* Search Bar & Mobile Filter Trigger */}
-      <div className="flex flex-col sm:flex-row items-center gap-3 mb-8">
-        <div className="relative flex-1 w-full">
-          <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted" />
-          <input
-            type="text"
-            placeholder="Search by university, course name, city, or country..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            className="w-full h-[48px] pl-12 pr-4 bg-brand-surface border-[1.5px] border-brand-border rounded-md font-satoshi text-brand-text placeholder:text-brand-muted/60 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 outline-none transition-all"
-          />
-        </div>
-        
-        {/* Mobile Filter Drawer Button */}
-        <GlassButton
-          variant="outline"
-          className="md:hidden w-full sm:w-auto flex items-center justify-center gap-2"
-          onClick={() => setMobileFilterOpen(true)}
-        >
-          <SlidersHorizontal className="w-5 h-5" />
-          <span>Filters {hasActiveFilters ? '• Active' : ''}</span>
-        </GlassButton>
-      </div>
-
-      {/* AI Smart Search & High-Intent Filter Chips */}
-      <div className="mb-6 space-y-3">
-        <form onSubmit={handleSmartSearch} className="flex flex-col sm:flex-row gap-2">
-          <div className="relative flex-1">
-            <Sparkles className="w-4 h-4 text-brand-accent absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={smartQuery}
-              onChange={(e) => setSmartQuery(e.target.value)}
-              placeholder='Smart Search: e.g. "Master in CS in Malaysia under 8 lac with low IELTS"'
-              className="w-full h-[44px] pl-10 pr-4 bg-brand-surface border border-brand-border rounded-lg font-satoshi text-xs text-brand-text focus:border-brand-primary outline-none"
-            />
+    <div className="min-h-screen bg-paper text-ink">
+      <div className="max-w-[1240px] mx-auto px-5 pt-10 pb-28">
+        {/* Breadcrumb & Editorial Header */}
+        <Reveal className="mb-8">
+          <p className="font-mono text-[10.5px] tracking-[0.24em] uppercase text-ink-faint flex items-center gap-2">
+            <Link to={ROUTES.HOME} className="hover:text-brand-primary transition-colors">
+              Home
+            </Link>
+            <span>/</span>
+            <span className="text-brand-primary">Find universities</span>
+          </p>
+          <div className="flex flex-wrap items-end justify-between gap-5 mt-3">
+            <h1 className="font-display font-semibold text-[clamp(2.1rem,4.4vw,3.2rem)] leading-[1.05] tracking-tight text-ink">
+              Explore partner <em className="italic text-brand-primary">universities.</em>
+            </h1>
+            <p className="font-mono text-[11px] tracking-[0.14em] uppercase text-ink-faint max-w-[280px] md:text-right leading-relaxed">
+              Verified study-abroad options with transparent tuition &amp; requirements
+            </p>
           </div>
-          <GlassButton type="submit" variant="secondary" size="sm" disabled={smartLoading} className="h-[44px] px-5">
-            {smartLoading ? 'Matching...' : 'AI Smart Filter'}
-          </GlassButton>
-        </form>
+        </Reveal>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { label: 'No Application Fee (৳0)', active: noAppFee, toggle: () => { setNoAppFee(!noAppFee); setPage(1); } },
-            { label: 'Scholarships Available', active: hasScholarship, toggle: () => { setHasScholarship(!hasScholarship); setPage(1); } },
-            { label: 'Low IELTS (≤ 6.0)', active: maxIelts === '6.0', toggle: () => { setMaxIelts(maxIelts === '6.0' ? '' : '6.0'); setPage(1); } },
-            { label: 'Post-Study Work', active: postStudyWork, toggle: () => { setPostStudyWork(!postStudyWork); setPage(1); } },
-          ].map((chip) => (
-            <button
-              key={chip.label}
-              type="button"
-              onClick={chip.toggle}
-              className={`px-3.5 py-1.5 rounded-pill font-jakarta font-semibold text-xs border transition-all ${
-                chip.active
-                  ? 'bg-brand-primary text-white border-brand-primary shadow-sm'
-                  : 'bg-brand-surface text-brand-text border-brand-border hover:bg-brand-bgSubtle'
-              }`}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Main Layout: Left Filter Rail (Desktop) + Right Results Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-        
-        {/* Left Filter Rail (Desktop) */}
-        <aside className="hidden md:block md:col-span-1">
-          <GlassCard className="sticky top-28 p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-brand-border pb-4">
-              <h3 className="font-jakarta font-bold text-lg text-brand-primary flex items-center gap-2">
-                <Filter className="w-5 h-5" />
-                Filter Catalog
-              </h3>
+        {/* Flight Filters Ticket Card */}
+        <div className="bg-paper border border-ink rounded-[14px] shadow-ticket p-4 sm:p-5 space-y-4 mb-8">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <MonoTag className="text-brand-primary">Flight filters</MonoTag>
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-[10.5px] text-ink-faint uppercase">
+                {pagination.total} RESULTS BOARDING
+              </span>
               {hasActiveFilters && (
                 <button
+                  type="button"
                   onClick={handleClearFilters}
-                  className="text-xs font-satoshi text-brand-alert hover:underline font-semibold"
+                  className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-stampred hover:underline font-semibold cursor-pointer"
                 >
                   Clear all
                 </button>
               )}
+              <DepartureButton
+                variant="ghost"
+                size="sm"
+                className="md:hidden"
+                onClick={() => setMobileFilterOpen(true)}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>Filters</span>
+              </DepartureButton>
+            </div>
+          </div>
+
+          {/* Destination Quick Pills */}
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCountry('');
+                setPage(1);
+              }}
+              className={`h-9 px-3.5 rounded-full border text-[12px] font-bold transition-all cursor-pointer ${
+                selectedCountry === ''
+                  ? 'bg-brand-primary text-paper border-brand-primary'
+                  : 'border-ink/25 text-ink-soft hover:border-ink hover:text-ink'
+              }`}
+            >
+              All · 75
+            </button>
+            {DESTINATIONS.map((d) => {
+              const info = COUNTRY_CODES[d] || { flag: '🌍' };
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCountry(d);
+                    setPage(1);
+                  }}
+                  className={`h-9 px-3.5 rounded-full border text-[12px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    selectedCountry === d
+                      ? 'bg-brand-primary text-paper border-brand-primary'
+                      : 'border-ink/25 text-ink-soft hover:border-ink hover:text-ink'
+                  }`}
+                >
+                  <span>{info.flag}</span>
+                  {d}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Smart Search & Keyword Search */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+              <input
+                type="text"
+                placeholder="Search by university, course name, city, or country..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Search universities"
+                className="w-full h-10 pl-10 pr-3 bg-paper-warm border border-ink/20 rounded-[8px] text-[12.5px] font-semibold text-ink outline-none focus:border-ink placeholder:text-ink-faint"
+              />
             </div>
 
-            {/* Subject / Field of Study Filter */}
+            <form onSubmit={handleSmartSearch} className="flex gap-2">
+              <div className="relative flex-1">
+                <Sparkles className="w-4 h-4 text-amber-deep absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={smartQuery}
+                  onChange={(e) => setSmartQuery(e.target.value)}
+                  placeholder='AI Smart Filter: "Master in CS in Malaysia under 8 lac"'
+                  className="w-full h-10 pl-10 pr-3 bg-paper-warm border border-ink/20 rounded-[8px] text-[12.5px] font-semibold text-ink outline-none focus:border-ink placeholder:text-ink-faint"
+                />
+              </div>
+              <DepartureButton type="submit" variant="ink" size="sm" disabled={smartLoading} className="h-10 shrink-0">
+                {smartLoading ? 'Matching…' : 'AI Match'}
+              </DepartureButton>
+            </form>
+          </div>
+
+          {/* Core Dropdowns + Tuition Filter Bar */}
+          <div className="hidden md:grid grid-cols-4 gap-3 items-end">
             <div>
-              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase tracking-wider block mb-2 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-brand-primary" />
-                Subject / Field of Study
+              <label className="font-mono text-[9.5px] tracking-[0.18em] uppercase text-ink-faint block mb-1.5">
+                Degree level
               </label>
               <select
+                className={selClass}
+                value={selectedLevel}
+                onChange={(e) => {
+                  setSelectedLevel(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Degree level"
+              >
+                <option value="">Any degree</option>
+                <option value="Bachelor">Bachelor</option>
+                <option value="Master">Master</option>
+                <option value="Diploma">Diploma</option>
+                <option value="Foundation">Foundation</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="font-mono text-[9.5px] tracking-[0.18em] uppercase text-ink-faint block mb-1.5">
+                Subject / Field
+              </label>
+              <select
+                className={selClass}
                 value={selectedSubject}
                 onChange={(e) => {
                   setSelectedSubject(e.target.value);
                   setPage(1);
                 }}
-                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-medium text-brand-text focus:border-brand-primary outline-none"
+                aria-label="Subject"
               >
-                <option value="">All Subjects & Programs</option>
+                <option value="">Any subject</option>
+                {SUBJECTS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="font-mono text-[9.5px] tracking-[0.18em] uppercase text-ink-faint block mb-1.5">
+                Max IELTS
+              </label>
+              <select
+                className={selClass}
+                value={maxIelts}
+                onChange={(e) => {
+                  setMaxIelts(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Max IELTS"
+              >
+                <option value="">Any IELTS</option>
+                <option value="5.5">IELTS ≤ 5.5</option>
+                <option value="6.0">IELTS ≤ 6.0</option>
+                <option value="6.5">IELTS ≤ 6.5</option>
+              </select>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="max-tuition-input" className="font-mono text-[9.5px] tracking-[0.18em] uppercase text-ink-faint">
+                  Max Tuition / yr
+                </label>
+                <span className="font-mono text-[10px] font-semibold text-brand-primary">
+                  {maxTuition === '' ? 'No limit' : formatBDT(Number(maxTuition))}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  id="max-tuition-input"
+                  type="number"
+                  min="0"
+                  step="10000"
+                  placeholder="৳ e.g. 800000"
+                  value={maxTuition}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setMaxTuition(val === '' ? '' : String(Math.max(0, Number(val))));
+                    setPage(1);
+                  }}
+                  className="w-28 h-10 px-2.5 bg-paper-warm border border-ink/20 rounded-[8px] font-mono text-[12px] font-semibold text-ink outline-none focus:border-ink"
+                />
+                <input
+                  type="range"
+                  aria-label="Max tuition slider"
+                  min="0"
+                  max="5000000"
+                  step="50000"
+                  value={maxTuition === '' ? 5000000 : Math.min(5000000, Number(maxTuition))}
+                  onChange={(e) => {
+                    const num = Number(e.target.value);
+                    setMaxTuition(num >= 5000000 ? '' : String(num));
+                    setPage(1);
+                  }}
+                  className="lever flex-1"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* High-Intent Toggle Chips */}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              className={toggleChipClass(hasScholarship)}
+              onClick={() => {
+                setHasScholarship(!hasScholarship);
+                setPage(1);
+              }}
+            >
+              ✦ Scholarships
+            </button>
+            <button
+              type="button"
+              className={toggleChipClass(noAppFee)}
+              onClick={() => {
+                setNoAppFee(!noAppFee);
+                setPage(1);
+              }}
+            >
+              ৳ No app fee
+            </button>
+            <button
+              type="button"
+              className={toggleChipClass(maxIelts === '6.0')}
+              onClick={() => {
+                setMaxIelts(maxIelts === '6.0' ? '' : '6.0');
+                setPage(1);
+              }}
+            >
+              ◎ Low IELTS ≤ 6.0
+            </button>
+            <button
+              type="button"
+              className={toggleChipClass(postStudyWork)}
+              onClick={() => {
+                setPostStudyWork(!postStudyWork);
+                setPage(1);
+              }}
+            >
+              ⏳ Post-study work
+            </button>
+          </div>
+        </div>
+
+        {/* Loading Skeletons */}
+        {isLoading && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="bg-paper border border-ink/20 rounded-[14px] overflow-hidden animate-pulse">
+                <div className="h-40 bg-paper-deep" />
+                <div className="p-5 space-y-3">
+                  <div className="h-5 bg-paper-deep rounded w-3/4" />
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="h-12 bg-paper-warm rounded" />
+                    <div className="h-12 bg-paper-warm rounded" />
+                    <div className="h-12 bg-paper-warm rounded" />
+                  </div>
+                  <div className="h-10 bg-paper-deep rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!isLoading && universities.length === 0 && (
+          <div className="border border-dashed border-ink/30 rounded-[14px] p-14 text-center bg-paper">
+            <GraduationCap className="w-12 h-12 text-ink-faint mx-auto mb-3" />
+            <p className="font-display font-semibold text-[1.6rem] text-ink">
+              No flights on this route — yet.
+            </p>
+            <p className="text-[13.5px] text-ink-soft mt-2 max-w-md mx-auto">
+              Loosen a filter or widen your tuition budget; 75+ universities board across 7 countries.
+            </p>
+            <div className="mt-5">
+              <DepartureButton variant="ghost" size="sm" onClick={handleClearFilters}>
+                Clear all filters
+              </DepartureButton>
+            </div>
+          </div>
+        )}
+
+        {/* Results Grid */}
+        {!isLoading && universities.length > 0 && (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {universities.map((uni, i) => {
+                const sampleCourse = uni.courses?.[0];
+                const meta = COUNTRY_CODES[uni.country] || { code: 'INTL', flag: '🌍' };
+                const inCompare = compareItems.some((c) => c._id === uni._id);
+                const score = computeCardScore(uni);
+                const minTuition = uni.courses?.length
+                  ? Math.min(...uni.courses.map((c) => c.tuitionPerYear))
+                  : 0;
+                const minIelts = sampleCourse?.requirements?.minEnglishScore ?? 6.0;
+                const minGpa = sampleCourse?.requirements?.minGpa ?? 2.8;
+
+                return (
+                  <Reveal key={uni._id} delay={(i % 3) * 80} className="h-full">
+                    <article className="group h-full flex flex-col bg-paper border border-ink rounded-[14px] overflow-hidden shadow-ticket hover:shadow-lift hover:-translate-y-1 transition-all duration-300">
+                      <div className="relative h-40 overflow-hidden">
+                        <img
+                          src={getCountryImage(uni.country)}
+                          alt={`${uni.name} campus`}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
+                        <span className="absolute top-3 left-3 font-mono font-semibold text-[10px] tracking-[0.2em] text-amber bg-ink/70 backdrop-blur-sm px-2.5 py-1 rounded-[6px] border border-amber/30">
+                          {meta.code} · {uni.institutionType || 'PUBLIC'}
+                        </span>
+                        <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-mono text-[9.5px] tracking-[0.2em] uppercase text-paper/75 truncate">
+                              {uni.city} · {uni.country} {meta.flag}
+                            </p>
+                            <h3 className="font-display font-semibold text-[1.2rem] leading-tight text-paper mt-0.5 line-clamp-2">
+                              {uni.name}
+                            </h3>
+                          </div>
+                          <MatchRing score={score} size={50} dark />
+                        </div>
+                      </div>
+
+                      <div className="p-5 flex flex-col gap-4 flex-1">
+                        {sampleCourse && (
+                          <p className="text-[12.5px] font-semibold text-ink-soft line-clamp-1">
+                            {sampleCourse.name}
+                          </p>
+                        )}
+
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          {[
+                            { l: 'Tuition / yr', v: minTuition ? formatBDT(minTuition) : 'TBA' },
+                            { l: 'IELTS', v: `≥ ${Number(minIelts).toFixed(1)}` },
+                            { l: 'App fee', v: uni.applicationFeeBDT === 0 ? '৳0' : formatBDT(uni.applicationFeeBDT) },
+                          ].map((c) => (
+                            <div key={c.l} className="bg-paper-warm border border-ink/15 rounded-[8px] py-2.5 px-1">
+                              <p className="font-mono text-[8.5px] tracking-[0.18em] uppercase text-ink-faint">{c.l}</p>
+                              <p className="font-mono font-semibold text-[11.5px] text-ink mt-1 truncate px-1">{c.v}</p>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-[10px] px-2 py-1 rounded-[5px] border border-brand-primary/30 text-brand-primary bg-brand-primary/5">
+                            GPA ≥ {Number(minGpa).toFixed(1)}
+                          </span>
+                          {uni.postStudyWorkAvailable !== false && (
+                            <span className="font-mono text-[10px] px-2 py-1 rounded-[5px] border border-stamp/35 text-stamp bg-stamp/5">
+                              Post-Study Work
+                            </span>
+                          )}
+                          {uni.scholarships?.length > 0 && (
+                            <Stamp tone="green" rotate={-3} className="!text-[9px] !px-2 !py-1">
+                              Scholarship
+                            </Stamp>
+                          )}
+                        </div>
+
+                        <div className="mt-auto flex items-center gap-2 pt-1">
+                          <Link
+                            to={ROUTES.UNIVERSITY_DETAIL(uni._id)}
+                            className="flex-1 h-10 inline-flex items-center justify-center gap-1.5 bg-ink text-paper rounded-[8px] font-bold text-[12.5px] hover:bg-brand-primary transition-colors"
+                          >
+                            View Profile &amp; Apply →
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setCompareItems(toggleCompareUni(uni))}
+                            aria-pressed={inCompare}
+                            title="Add to compare"
+                            className={`h-10 px-3 rounded-[8px] border font-mono text-[10px] tracking-[0.1em] uppercase font-semibold transition-all cursor-pointer inline-flex items-center gap-1 ${
+                              inCompare
+                                ? 'bg-brand-primary text-paper border-brand-primary'
+                                : 'border-ink/30 text-ink-soft hover:border-ink hover:text-ink'
+                            }`}
+                          >
+                            <Scale className="w-3.5 h-3.5" />
+                            {inCompare ? '✓' : '+'}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  </Reveal>
+                );
+              })}
+            </div>
+
+            {/* Pagination Bar */}
+            {pagination.pages > 1 && (
+              <div className="flex items-center justify-center gap-3 mt-12">
+                <DepartureButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  ← Previous
+                </DepartureButton>
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-soft px-3">
+                  Page {pagination.page} of {pagination.pages}
+                </span>
+                <DepartureButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={page === pagination.pages}
+                  onClick={() => setPage((p) => Math.min(pagination.pages, p + 1))}
+                >
+                  Next →
+                </DepartureButton>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Floating Compare Tray */}
+      {compareItems.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,720px)]">
+          <div className="bg-ink text-paper border border-paper/15 rounded-[12px] shadow-lift px-5 py-3.5 flex items-center gap-4">
+            <Barcode className="h-7 w-10 text-amber shrink-0" bars={10} />
+            <div className="min-w-0 flex-1">
+              <p className="font-mono text-[9.5px] tracking-[0.22em] uppercase text-amber">
+                Compare tray · {compareItems.length}/4
+              </p>
+              <p className="text-[12.5px] text-paper/80 truncate mt-0.5">
+                {compareItems.map((c) => c.name).join('  ·  ')}
+              </p>
+            </div>
+            <Link
+              to={ROUTES.COMPARE}
+              className="shrink-0 h-10 px-4 inline-flex items-center gap-2 bg-amber text-ink rounded-[8px] font-bold text-[12.5px] border border-ink hover:-translate-y-0.5 transition-transform"
+            >
+              Compare →
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Filter Bottom-Sheet Drawer */}
+      {mobileFilterOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-ink/60 backdrop-blur-xs">
+          <div className="bg-paper border-t border-ink rounded-t-2xl p-6 max-h-[85vh] overflow-y-auto space-y-5 shadow-lift">
+            <div className="flex items-center justify-between border-b border-ink/15 pb-4">
+              <MonoTag className="text-brand-primary">Filter Search Results</MonoTag>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="p-2 text-ink hover:bg-paper-deep rounded-md min-h-[44px] min-w-[44px]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div>
+              <label className="font-mono text-[10px] tracking-[0.16em] uppercase text-ink-faint block mb-1.5">
+                Subject / Field of Study
+              </label>
+              <select
+                value={selectedSubject}
+                onChange={(e) => setSelectedSubject(e.target.value)}
+                className={selClass}
+              >
+                <option value="">All Subjects &amp; Programs</option>
                 {SUBJECTS.map((sub) => (
                   <option key={sub} value={sub}>
                     {sub}
@@ -232,40 +643,32 @@ export default function UniversitySearchPage() {
               </select>
             </div>
 
-            {/* Destination Country Filter */}
             <div>
-              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase tracking-wider block mb-2">
+              <label className="font-mono text-[10px] tracking-[0.16em] uppercase text-ink-faint block mb-1.5">
                 Destination Country
               </label>
               <select
                 value={selectedCountry}
-                onChange={(e) => {
-                  setSelectedCountry(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-medium text-brand-text focus:border-brand-primary outline-none"
+                onChange={(e) => setSelectedCountry(e.target.value)}
+                className={selClass}
               >
                 <option value="">All Destinations</option>
-                {DESTINATIONS.map((dest) => (
-                  <option key={dest} value={dest}>
-                    {dest}
+                {DESTINATIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Academic Level Filter */}
             <div>
-              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase tracking-wider block mb-2">
+              <label className="font-mono text-[10px] tracking-[0.16em] uppercase text-ink-faint block mb-1.5">
                 Degree Level
               </label>
               <select
                 value={selectedLevel}
-                onChange={(e) => {
-                  setSelectedLevel(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-medium text-brand-text focus:border-brand-primary outline-none"
+                onChange={(e) => setSelectedLevel(e.target.value)}
+                className={selClass}
               >
                 <option value="">All Degree Levels</option>
                 <option value="Bachelor">Bachelor Degree</option>
@@ -275,322 +678,41 @@ export default function UniversitySearchPage() {
               </select>
             </div>
 
-            {/* Max Tuition Filter Bar (Numeric Input + Range Slider) */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="max-tuition-input" className="font-satoshi font-semibold text-xs text-brand-text uppercase tracking-wider">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="font-mono text-[10px] tracking-[0.16em] uppercase text-ink-faint">
                   Max Tuition / Year (BDT)
                 </label>
-                {maxTuition !== '' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMaxTuition('');
-                      setPage(1);
-                    }}
-                    className="text-[11px] font-satoshi text-brand-primary hover:underline font-semibold"
-                  >
-                    Any
-                  </button>
-                )}
+                <span className="font-mono text-[11px] font-semibold text-brand-primary">
+                  {maxTuition === '' ? 'No limit' : formatBDT(Number(maxTuition))}
+                </span>
               </div>
-
               <input
-                id="max-tuition-input"
                 type="number"
                 min="0"
                 step="10000"
-                placeholder="Type amount (e.g. 10000 or 800000)"
+                placeholder="Type amount (e.g. 800000)"
                 value={maxTuition}
                 onChange={(e) => {
                   const val = e.target.value;
                   setMaxTuition(val === '' ? '' : String(Math.max(0, Number(val))));
                   setPage(1);
                 }}
-                className="w-full h-[42px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-semibold text-brand-text focus:border-brand-primary outline-none"
+                className={selClass}
               />
-
-              <input
-                type="range"
-                aria-label="Max tuition slider"
-                min="0"
-                max="5000000"
-                step="50000"
-                value={maxTuition === '' ? 5000000 : Math.min(5000000, Number(maxTuition))}
-                onChange={(e) => {
-                  const num = Number(e.target.value);
-                  setMaxTuition(num >= 5000000 ? '' : String(num));
-                  setPage(1);
-                }}
-                className="w-full accent-brand-primary cursor-pointer"
-              />
-              <div className="flex justify-between text-[11px] font-satoshi text-brand-muted">
-                <span>৳0</span>
-                <span className="font-semibold text-brand-primary">
-                  {maxTuition === '' ? 'No limit' : `Up to ${formatBDT(Number(maxTuition))}`}
-                </span>
-                <span>৳50L+</span>
-              </div>
-            </div>
-          </GlassCard>
-        </aside>
-
-        {/* Right Content Area: Results Grid */}
-        {/* Main Results Grid */}
-        <section className="md:col-span-3" aria-label="University search results">
-          
-          {/* Loading Skeletons */}
-          {isLoading && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <GlassCard key={i} className="animate-pulse p-6 space-y-4">
-                  <div className="h-6 bg-gray-200 rounded w-3/4" />
-                  <div className="h-4 bg-gray-200 rounded w-1/2" />
-                  <div className="h-20 bg-gray-100 rounded" />
-                  <div className="h-10 bg-gray-200 rounded" />
-                </GlassCard>
-              ))}
-            </div>
-          )}
-
-          {/* Empty State */}
-          {!isLoading && universities.length === 0 && (
-            <GlassCard className="text-center py-16 px-6">
-              <GraduationCap className="w-16 h-16 text-brand-muted mx-auto mb-4 opacity-50" />
-              <h3 className="font-jakarta font-bold text-xl text-brand-text mb-2">
-                No Universities Match Your Filter Criteria
-              </h3>
-              <p className="font-satoshi text-brand-muted text-sm max-w-md mx-auto mb-6">
-                Try clearing your subject filter or widening your budget range to see available programs.
-              </p>
-              <GlassButton variant="secondary" onClick={handleClearFilters}>
-                Clear All Filters
-              </GlassButton>
-            </GlassCard>
-          )}
-
-          {/* Results Grid */}
-          {!isLoading && universities.length > 0 && (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {universities.map((uni) => {
-                  const sampleCourse = uni.courses?.[0];
-                  return (
-                    <GlassCard key={uni._id} hoverEffect className="flex flex-col justify-between p-0 overflow-hidden bg-white">
-                      <div>
-                        {/* Campus Photo Header */}
-                        <div className="relative h-36 overflow-hidden">
-                          <img
-                            src={getCountryImage(uni.country)}
-                            alt={`${uni.name} campus`}
-                            className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                            loading="lazy"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#081E25]/70 via-transparent to-transparent" />
-                          <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill bg-white/90 text-brand-primary font-jakarta font-bold text-[11px]">
-                            <MapPin className="w-3 h-3" />
-                            {uni.country} • {uni.city}
-                          </span>
-                        </div>
-
-                        <div className="p-5 pb-0">
-                        {/* Title */}
-                        <h3 className="font-jakarta font-bold text-lg text-brand-text leading-snug mb-2 line-clamp-2 min-h-[3rem]">
-                          {uni.name}
-                        </h3>
-
-                        {/* High-Intent Feature Badges */}
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                          {uni.applicationFeeBDT === 0 && (
-                            <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-jakarta font-bold">
-                              No App Fee
-                            </span>
-                          )}
-                          {uni.postStudyWorkAvailable !== false && (
-                            <span className="px-2 py-0.5 rounded bg-blue-100 text-brand-primary text-[10px] font-jakarta font-bold">
-                              Post-Study Work
-                            </span>
-                          )}
-                          {uni.scholarships?.length > 0 && (
-                            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-jakarta font-bold">
-                              Scholarships
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Description */}
-                        <p className="font-satoshi text-xs text-brand-muted line-clamp-2 mb-4 leading-relaxed">
-                          {uni.description}
-                        </p>
-
-                        {/* Course & Tuition Summary */}
-                        {sampleCourse && (
-                          <div className="bg-brand-bgSubtle p-3 rounded-md mb-4 border border-brand-border space-y-1.5 text-xs font-satoshi">
-                            <div className="font-jakarta font-bold text-brand-text line-clamp-1">
-                              {sampleCourse.name}
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-brand-muted">Tuition from:</span>
-                              <span className="font-jakarta font-bold text-brand-primary">
-                                {formatBDT(sampleCourse.tuitionPerYear)}/yr
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-brand-muted">Min IELTS:</span>
-                              <span className="font-semibold text-brand-text">
-                                {sampleCourse.requirements?.minEnglishScore || '6.0'}
-                              </span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      </div>
-
-                      {/* Card Footer CTA */}
-                      <div className="p-5 pt-3 border-t border-brand-border flex items-center gap-2">
-                        <Link to={ROUTES.UNIVERSITY_DETAIL(uni._id)} className="flex-1">
-                          <GlassButton variant="primary" size="sm" fullWidth>
-                            View Profile & Apply
-                            <ChevronRight className="w-4 h-4 ml-1" />
-                          </GlassButton>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setCompareItems(toggleCompareUni(uni))}
-                          className={`px-3 h-[36px] rounded-md border text-xs font-jakarta font-semibold transition-colors ${
-                            compareItems.some((c) => c._id === uni._id)
-                              ? 'bg-brand-accent text-brand-text border-brand-accent'
-                              : 'bg-brand-surface text-brand-muted border-brand-border hover:border-brand-primary'
-                          }`}
-                          title="Add to compare"
-                        >
-                          <Scale className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </GlassCard>
-                  );
-                })}
-              </div>
-
-              {/* Pagination Bar */}
-              {pagination.pages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-12">
-                  <GlassButton
-                    variant="outline"
-                    size="sm"
-                    disabled={page === 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  >
-                    Previous
-                  </GlassButton>
-                  <span className="font-satoshi text-sm text-brand-muted px-3">
-                    Page {pagination.page} of {pagination.pages}
-                  </span>
-                  <GlassButton
-                    variant="outline"
-                    size="sm"
-                    disabled={page === pagination.pages}
-                    onClick={() => setPage((p) => Math.min(pagination.pages, p + 1))}
-                  >
-                    Next
-                  </GlassButton>
-                </div>
-              )}
-            </>
-          )}
-
-        </section>
-      </div>
-
-      {/* Floating Compare Pill */}
-      {compareItems.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
-          <Link
-            to={ROUTES.COMPARE}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-pill bg-brand-text text-white font-jakarta font-bold text-sm shadow-2xl hover:bg-brand-primary transition-colors"
-          >
-            <Scale className="w-4 h-4 text-brand-accent" />
-            Compare Universities ({compareItems.length}/4)
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-      )}
-
-      {/* Mobile Filter Bottom-Sheet Drawer */}
-      {mobileFilterOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/50 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-[#FCFDFB] rounded-t-2xl p-6 max-h-[85vh] overflow-y-auto space-y-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-brand-border pb-4">
-              <h3 className="font-jakarta font-bold text-lg text-brand-primary">Filter Search Results</h3>
-              <button
-                onClick={() => setMobileFilterOpen(false)}
-                className="p-2 text-brand-text hover:bg-brand-bgSubtle rounded-md min-h-[44px] min-w-[44px]"
-              >
-                <X className="w-6 h-6" />
-              </button>
             </div>
 
-            {/* Mobile Filter Controls */}
-            <div>
-              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase block mb-2">
-                Subject / Field of Study
-              </label>
-              <select
-                value={selectedSubject}
-                onChange={(e) => setSelectedSubject(e.target.value)}
-                className="w-full h-[48px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-sm text-brand-text"
-              >
-                <option value="">All Subjects & Programs</option>
-                {SUBJECTS.map((sub) => (
-                  <option key={sub} value={sub}>{sub}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase block mb-2">
-                Destination Country
-              </label>
-              <select
-                value={selectedCountry}
-                onChange={(e) => setSelectedCountry(e.target.value)}
-                className="w-full h-[48px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-sm text-brand-text"
-              >
-                <option value="">All Destinations</option>
-                {DESTINATIONS.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase block mb-2">
-                Degree Level
-              </label>
-              <select
-                value={selectedLevel}
-                onChange={(e) => setSelectedLevel(e.target.value)}
-                className="w-full h-[48px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-sm text-brand-text"
-              >
-                <option value="">All Degree Levels</option>
-                <option value="Bachelor">Bachelor Degree</option>
-                <option value="Master">Master Degree</option>
-                <option value="Diploma">Diploma Program</option>
-              </select>
-            </div>
-
-            <div className="pt-4 flex gap-3">
-              <GlassButton variant="outline" fullWidth onClick={handleClearFilters}>
+            <div className="pt-2 flex gap-3">
+              <DepartureButton variant="ghost" size="md" className="flex-1" onClick={handleClearFilters}>
                 Clear
-              </GlassButton>
-              <GlassButton variant="primary" fullWidth onClick={() => setMobileFilterOpen(false)}>
+              </DepartureButton>
+              <DepartureButton variant="ink" size="md" className="flex-1" onClick={() => setMobileFilterOpen(false)}>
                 Show Results
-              </GlassButton>
+              </DepartureButton>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }

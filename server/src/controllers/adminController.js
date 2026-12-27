@@ -27,7 +27,7 @@ export async function getAllApplications(req, res, next) {
     const applications = await Application.find(query)
       .populate('university', 'name country city logoUrl')
       .populate('course', 'name level tuitionPerYear currency requirements')
-      .populate('student', 'fullName email phone nationality passportNumber academicHistory englishTest financials preferences')
+      .populate('student', 'studentId fullName email phone nationality passportNumber academicHistory englishTest financials preferences')
       .populate('submittedByAgent', 'agencyName contactPerson')
       .sort({ updatedAt: -1 })
       .skip(skip)

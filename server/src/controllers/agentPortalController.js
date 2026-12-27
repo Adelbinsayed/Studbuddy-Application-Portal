@@ -212,7 +212,7 @@ export async function getAgentApplications(req, res, next) {
     const applications = await Application.find({ submittedByAgent: req.user._id })
       .populate('university', 'name country city logoUrl')
       .populate('course', 'name level tuitionPerYear')
-      .populate('student', 'fullName email phone passportNumber presentAddress academicHistory englishTest preferences')
+      .populate('student', 'studentId fullName email phone passportNumber presentAddress academicHistory englishTest preferences')
       .sort({ updatedAt: -1 })
       .lean();
 
@@ -258,7 +258,7 @@ export async function updateAgentApplication(req, res, next) {
     const populated = await Application.findById(app._id)
       .populate('university', 'name country city logoUrl')
       .populate('course', 'name level tuitionPerYear')
-      .populate('student', 'fullName email phone passportNumber presentAddress academicHistory englishTest preferences')
+      .populate('student', 'studentId fullName email phone passportNumber presentAddress academicHistory englishTest preferences')
       .lean();
 
     return successResponse(res, populated, 'Application updated successfully');

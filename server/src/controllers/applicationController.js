@@ -1,4 +1,10 @@
 import { Application } from '../models/Application.js';
+
+function generateApplicationId() {
+  const yr = String(new Date().getFullYear()).slice(-2);
+  const rand = Math.floor(100000 + Math.random() * 900000);
+  return `SB-APP-${yr}-${rand}`;
+}
 import { Student, User } from '../models/User.js';
 import { University } from '../models/University.js';
 import { Course } from '../models/Course.js';
@@ -61,6 +67,7 @@ export async function createApplication(req, res, next) {
 
     // Create Application Document
     const application = await Application.create({
+      applicationId: generateApplicationId(),
       student: student._id,
       submittedByAgent: submitter.role === 'agent' ? submitter._id : null,
       university: university._id,
@@ -82,7 +89,7 @@ export async function createApplication(req, res, next) {
     const populatedApp = await Application.findById(application._id)
       .populate('university', 'name country city logoUrl')
       .populate('course', 'name level tuitionPerYear')
-      .populate('student', 'fullName email phone')
+      .populate('student', 'studentId fullName email phone')
       .lean();
 
     return successResponse(res, populatedApp, 'Application submitted successfully', 201);
@@ -109,7 +116,7 @@ export async function getMyApplications(req, res, next) {
     const applications = await Application.find(query)
       .populate('university', 'name country city logoUrl')
       .populate('course', 'name level tuitionPerYear currency')
-      .populate('student', 'fullName email')
+      .populate('student', 'studentId fullName email')
       .sort({ updatedAt: -1 })
       .lean();
 
@@ -245,7 +252,7 @@ export async function contactApplicant(req, res, next) {
     }
 
     const app = await Application.findById(req.params.id)
-      .populate('student', 'fullName email')
+      .populate('student', 'studentId fullName email')
       .populate('university', 'name');
 
     if (!app) throw new ApiError(404, 'Application not found');

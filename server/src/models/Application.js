@@ -3,11 +3,26 @@ import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 /**
+ * Generates a unique StudyBuddy Application ID (e.g. SB-APP-26-482910)
+ */
+export function generateApplicationId() {
+  const yr = String(new Date().getFullYear()).slice(-2);
+  const rand = Math.floor(100000 + Math.random() * 900000);
+  return `SB-APP-${yr}-${rand}`;
+}
+
+/**
  * Application Pipeline Schema
  * Central pipeline object. Preserves original routePath travel history.
  */
 const applicationSchema = new Schema(
   {
+    applicationId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      index: true,
+    },
     student: {
       type: Schema.Types.ObjectId,
       ref: 'User',

@@ -189,7 +189,11 @@ export default function UniversityInboxPage() {
                       <div className="font-jakarta font-bold text-brand-text">
                         {app.student?.fullName || 'Student Applicant'}
                       </div>
-                      <div className="text-xs text-brand-muted">{app.student?.email}</div>
+                      <div className="text-xs text-brand-muted">
+                        {app.applicationId ? `${app.applicationId} • ` : ''}
+                        {app.student?.studentId ? `${app.student.studentId} • ` : ''}
+                        {app.student?.email}
+                      </div>
                     </td>
 
                     {/* Course */}

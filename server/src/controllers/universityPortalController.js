@@ -48,7 +48,7 @@ export async function getUniversityInbox(req, res, next) {
 
     const applications = await Application.find(query)
       .populate('course', 'name level tuitionPerYear currency requirements')
-      .populate('student', 'fullName email phone nationality academicHistory englishTest financials preferences')
+      .populate('student', 'studentId fullName email phone nationality academicHistory englishTest financials preferences')
       .populate('submittedByAgent', 'agencyName contactPerson phone')
       .sort({ updatedAt: -1 })
       .lean();

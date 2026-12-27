@@ -60,7 +60,7 @@ export default function AdminDashboard() {
       const q = inboxSearch.trim().toLowerCase();
       if (
         q &&
-        !`${app.student?.fullName || ''} ${app.student?.email || ''} ${app.university?.name || ''} ${app.course?.name || ''}`
+        !`${app.applicationId || ''} ${app.student?.studentId || ''} ${app.student?.fullName || ''} ${app.student?.email || ''} ${app.university?.name || ''} ${app.course?.name || ''}`
           .toLowerCase()
           .includes(q)
       ) {
@@ -221,7 +221,7 @@ export default function AdminDashboard() {
               <Search className="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search student, email, university..."
+                placeholder="Search App ID, Student ID, name, email, uni..."
                 value={inboxSearch}
                 onChange={(e) => setInboxSearch(e.target.value)}
                 className="w-full h-10 pl-9 pr-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs text-brand-text outline-none focus:border-brand-primary"
@@ -282,6 +282,16 @@ export default function AdminDashboard() {
                   {filteredApplications.map((app) => (
                     <tr key={app._id} className="hover:bg-brand-bgSubtle/50 transition-colors">
                       <td className="p-4">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                          <span className="px-1.5 py-0.5 rounded bg-brand-bgSubtle border border-brand-border font-mono text-[10px] font-bold text-brand-text">
+                            {app.applicationId || app._id?.slice(-6).toUpperCase()}
+                          </span>
+                          {app.student?.studentId && (
+                            <span className="px-1.5 py-0.5 rounded bg-brand-primary/10 font-mono text-[10px] font-bold text-brand-primary">
+                              {app.student.studentId}
+                            </span>
+                          )}
+                        </div>
                         <Link
                           to={ROUTES.ADMIN_STUDENT_DETAIL(app.student?._id)}
                           className="font-jakarta font-bold text-brand-primary hover:underline block"

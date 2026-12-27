@@ -41,7 +41,7 @@ export async function getMailbox(req, res, next) {
     const apps = await Application.find(appQuery)
       .populate('university', 'name country city')
       .populate('course', 'name level')
-      .populate('student', 'fullName email')
+      .populate('student', 'studentId fullName email')
       .populate('submittedByAgent', 'agencyName email')
       .sort({ updatedAt: -1 })
       .lean();

@@ -228,9 +228,16 @@ export default function AgentStudentDetailPage() {
             <User className="w-7 h-7 text-brand-accent" />
             {student.fullName}
           </h1>
-          <p className="font-satoshi text-sm text-brand-muted mt-0.5">
-            {student.email} • {student.phone || 'No phone'} • Status:{' '}
-            <strong className="text-brand-text">{student.crmMetadata?.followUpStatus || 'New Lead'}</strong>
+          <p className="font-satoshi text-sm text-brand-muted mt-0.5 flex flex-wrap items-center gap-2">
+            {student.studentId && (
+              <span className="px-2 py-0.5 rounded bg-brand-primary/10 text-brand-primary font-mono text-xs font-bold">
+                Student ID: {student.studentId}
+              </span>
+            )}
+            <span>
+              {student.email} • {student.phone || 'No phone'} • Status:{' '}
+              <strong className="text-brand-text">{student.crmMetadata?.followUpStatus || 'New Lead'}</strong>
+            </span>
           </p>
         </div>
 
@@ -579,6 +586,7 @@ export default function AgentStudentDetailPage() {
             <table className="w-full text-left font-satoshi text-sm">
               <thead className="bg-brand-bgSubtle border-b border-brand-border font-jakarta font-bold text-xs text-brand-primary uppercase">
                 <tr>
+                  <th className="p-3.5">App ID</th>
                   <th className="p-3.5">University &amp; Course</th>
                   <th className="p-3.5">Intake</th>
                   <th className="p-3.5">Route</th>
@@ -589,6 +597,9 @@ export default function AgentStudentDetailPage() {
               <tbody className="divide-y divide-brand-border">
                 {studentApps.map((app) => (
                   <tr key={app._id} className="hover:bg-brand-bgSubtle/50">
+                    <td className="p-3.5 font-mono text-xs font-bold text-brand-primary">
+                      {app.applicationId || app._id?.slice(-6).toUpperCase()}
+                    </td>
                     <td className="p-3.5">
                       <div className="font-bold text-brand-text">{app.university?.name}</div>
                       <div className="text-xs text-brand-muted">{app.course?.name}</div>

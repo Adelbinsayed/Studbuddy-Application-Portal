@@ -548,7 +548,7 @@ export default function AgentDashboard() {
       const q = leadSearch.trim().toLowerCase();
       if (
         q &&
-        !`${l.fullName || ''} ${l.email || ''} ${l.phone || ''} ${l.passportNumber || ''}`
+        !`${l.studentId || ''} ${l.fullName || ''} ${l.email || ''} ${l.phone || ''} ${l.passportNumber || ''}`
           .toLowerCase()
           .includes(q)
       ) {
@@ -566,7 +566,7 @@ export default function AgentDashboard() {
       const q = appSearch.trim().toLowerCase();
       if (
         q &&
-        !`${a.student?.fullName || ''} ${a.student?.email || ''} ${a.university?.name || ''} ${a.course?.name || ''}`
+        !`${a.applicationId || ''} ${a.student?.studentId || ''} ${a.student?.fullName || ''} ${a.student?.email || ''} ${a.university?.name || ''} ${a.course?.name || ''}`
           .toLowerCase()
           .includes(q)
       ) {
@@ -792,6 +792,7 @@ export default function AgentDashboard() {
                 <table className="w-full text-left font-satoshi text-sm">
                   <thead className="bg-brand-bgSubtle border-b border-brand-border font-jakarta font-bold text-xs text-brand-primary uppercase tracking-wider">
                     <tr>
+                      <th className="p-4">Student ID</th>
                       <th className="p-4">Student Name</th>
                       <th className="p-4">Contact</th>
                       <th className="p-4">Target Country</th>
@@ -807,6 +808,9 @@ export default function AgentDashboard() {
                         onClick={() => navigate(ROUTES.AGENT_STUDENT_DETAIL(lead._id))}
                         className="hover:bg-brand-bgSubtle/70 transition-colors cursor-pointer"
                       >
+                        <td className="p-4 font-mono text-xs font-bold text-brand-primary">
+                          {lead.studentId || lead._id?.slice(-6).toUpperCase()}
+                        </td>
                         <td className="p-4">
                           <div className="font-jakarta font-bold text-brand-primary hover:underline">{lead.fullName}</div>
                           <div className="text-xs text-brand-muted">{lead.email}</div>
@@ -1011,6 +1015,7 @@ export default function AgentDashboard() {
                 <table className="w-full text-left font-satoshi text-sm">
                   <thead className="bg-brand-bgSubtle border-b border-brand-border font-jakarta font-bold text-xs text-brand-primary uppercase tracking-wider">
                     <tr>
+                      <th className="p-4">App ID</th>
                       <th className="p-4">Student</th>
                       <th className="p-4">University &amp; Course</th>
                       <th className="p-4">Intake</th>
@@ -1021,9 +1026,15 @@ export default function AgentDashboard() {
                   <tbody className="divide-y divide-brand-border">
                     {filteredApps.map((app) => (
                       <tr key={app._id} className="hover:bg-brand-bgSubtle/50">
+                        <td className="p-4 font-mono text-xs font-bold text-brand-primary">
+                          {app.applicationId || app._id?.slice(-6).toUpperCase()}
+                        </td>
                         <td className="p-4">
                           <div className="font-jakarta font-bold text-brand-text">{app.student?.fullName}</div>
-                          <div className="text-xs text-brand-muted">{app.student?.email}</div>
+                          <div className="text-xs text-brand-muted">
+                            {app.student?.studentId ? `${app.student.studentId} • ` : ''}
+                            {app.student?.email}
+                          </div>
                         </td>
                         <td className="p-4">
                           <div className="font-semibold text-brand-text">{app.university?.name}</div>

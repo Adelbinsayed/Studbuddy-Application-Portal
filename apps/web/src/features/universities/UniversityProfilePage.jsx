@@ -22,7 +22,7 @@ import MatchScorePanel from '../../components/ui/MatchScorePanel';
 import ApplyModal from '../applications/ApplyModal';
 import { useUniversity } from '../../shared/api/useUniversities';
 import { useMatchScore } from '../../shared/api/useStudents';
-import { formatBDT } from '../../shared/utils';
+import { formatBDT, getCountryImage } from '../../shared/utils';
 import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES } from '../../lib/routes';
 import { toggleCompareUni } from './ComparePage';
@@ -94,9 +94,15 @@ export default function UniversityProfilePage() {
   return (
     <div className="min-h-screen bg-[#FCFDFB] pb-24">
       
-      {/* Hero Section */}
-      <section className="relative pt-12 pb-20 px-4 bg-gradient-to-br from-[#FCFDFB] via-[#F4F6F8] to-[#2D2D92]/10 border-b border-brand-border">
-        <div className="max-w-6xl mx-auto">
+      {/* Hero Section with Atmospheric Campus Backdrop */}
+      <section className="relative pt-12 pb-20 px-4 overflow-hidden border-b border-brand-border">
+        <img
+          src={getCountryImage(university.country)}
+          alt={`${university.name} campus`}
+          className="absolute inset-0 w-full h-full object-cover opacity-20"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#081E25]/85 via-[#2D2D92]/75 to-[#081E25]/90" />
+        <div className="max-w-6xl mx-auto relative z-10">
           
           <GlassCard className="p-8 sm:p-10 border-brand-primary/20 shadow-xl">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">

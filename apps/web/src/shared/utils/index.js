@@ -70,3 +70,16 @@ export const APPLICATION_STATUS = {
   ENROLLED: 'ENROLLED',
   WITHDRAWN: 'WITHDRAWN',
 };
+
+/**
+ * Maps a destination country to its local campus/cityscape image asset.
+ */
+export function getCountryImage(country = '') {
+  const c = String(country).toLowerCase();
+  if (c.includes('australia')) return '/images/dest-australia.jpg';
+  if (c.includes('malaysia')) return '/images/dest-malaysia.jpg';
+  if (c.includes('finland')) return '/images/dest-finland.jpg';
+  if (c.includes('china') || c.includes('korea')) return '/images/dest-asia.jpg';
+  if (c.includes('hungary') || c.includes('lithuania')) return '/images/dest-europe.jpg';
+  return '/images/hero-students.jpg';
+}

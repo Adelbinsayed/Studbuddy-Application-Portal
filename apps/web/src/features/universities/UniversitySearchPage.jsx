@@ -5,7 +5,7 @@ import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import { useUniversities } from '../../shared/api/useUniversities';
 import { axiosClient } from '../../lib/axiosClient';
-import { formatBDT, DESTINATIONS, SUBJECTS } from '../../shared/utils';
+import { formatBDT, DESTINATIONS, SUBJECTS, getCountryImage } from '../../shared/utils';
 import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES } from '../../lib/routes';
 import { getCompareList, toggleCompareUni } from './ComparePage';
@@ -376,17 +376,24 @@ export default function UniversitySearchPage() {
                 {universities.map((uni) => {
                   const sampleCourse = uni.courses?.[0];
                   return (
-                    <GlassCard key={uni._id} hoverEffect className="flex flex-col justify-between p-6">
+                    <GlassCard key={uni._id} hoverEffect className="flex flex-col justify-between p-0 overflow-hidden bg-white">
                       <div>
-                        {/* Country Badge */}
-                        <div className="flex items-center justify-between mb-3">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-brand-primary/10 text-brand-primary font-jakarta font-semibold text-xs">
-                            <MapPin className="w-3.5 h-3.5" />
-                            {uni.country}
+                        {/* Campus Photo Header */}
+                        <div className="relative h-36 overflow-hidden">
+                          <img
+                            src={getCountryImage(uni.country)}
+                            alt={`${uni.name} campus`}
+                            className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                            loading="lazy"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#081E25]/70 via-transparent to-transparent" />
+                          <span className="absolute bottom-2.5 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill bg-white/90 text-brand-primary font-jakarta font-bold text-[11px]">
+                            <MapPin className="w-3 h-3" />
+                            {uni.country} • {uni.city}
                           </span>
-                          <span className="text-xs font-satoshi text-brand-muted">{uni.city}</span>
                         </div>
 
+                        <div className="p-5 pb-0">
                         {/* Title */}
                         <h3 className="font-jakarta font-bold text-lg text-brand-text leading-snug mb-2 line-clamp-2 min-h-[3rem]">
                           {uni.name}
@@ -437,9 +444,10 @@ export default function UniversitySearchPage() {
                           </div>
                         )}
                       </div>
+                      </div>
 
                       {/* Card Footer CTA */}
-                      <div className="pt-2 border-t border-brand-border flex items-center gap-2">
+                      <div className="p-5 pt-3 border-t border-brand-border flex items-center gap-2">
                         <Link to={ROUTES.UNIVERSITY_DETAIL(uni._id)} className="flex-1">
                           <GlassButton variant="primary" size="sm" fullWidth>
                             View Profile & Apply

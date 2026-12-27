@@ -71,15 +71,32 @@ export const APPLICATION_STATUS = {
   WITHDRAWN: 'WITHDRAWN',
 };
 
+export const ARENA_HERO_IMG =
+  'https://images.pexels.com/photos/5537994/pexels-photo-5537994.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+
+export const ARENA_CTA_IMG =
+  'https://images.pexels.com/photos/5537997/pexels-photo-5537997.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+
 /**
- * Maps a destination country to its local campus/cityscape image asset.
+ * Maps a destination country to its exact Arena/Pexels cityscape image.
  */
 export function getCountryImage(country = '') {
   const c = String(country).toLowerCase();
-  if (c.includes('australia')) return '/images/dest-australia.jpg';
-  if (c.includes('malaysia')) return '/images/dest-malaysia.jpg';
-  if (c.includes('finland')) return '/images/dest-finland.jpg';
-  if (c.includes('china') || c.includes('korea')) return '/images/dest-asia.jpg';
-  if (c.includes('hungary') || c.includes('lithuania')) return '/images/dest-europe.jpg';
-  return '/images/hero-students.jpg';
+  if (c.includes('malaysia'))
+    return 'https://images.pexels.com/photos/4239543/pexels-photo-4239543.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+  if (c.includes('australia'))
+    return 'https://images.pexels.com/photos/26834716/pexels-photo-26834716.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+  if (c.includes('finland'))
+    return 'https://images.pexels.com/photos/23227693/pexels-photo-23227693.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+  if (c.includes('china'))
+    return 'https://images.pexels.com/photos/40213039/pexels-photo-40213039.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+  if (c.includes('korea'))
+    return 'https://images.pexels.com/photos/30997440/pexels-photo-30997440.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+  if (c.includes('hungary'))
+    return 'https://images.pexels.com/photos/18815996/pexels-photo-18815996.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+  if (c.includes('lithuania'))
+    return 'https://images.pexels.com/photos/20303298/pexels-photo-20303298.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+  if (c.includes('uk'))
+    return 'https://images.pexels.com/photos/18815996/pexels-photo-18815996.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200';
+  return ARENA_HERO_IMG;
 }

@@ -24,8 +24,10 @@ export default {
         },
         stamp: '#1A7A52',
         stampred: '#C7402E',
+        linex: 'rgba(10, 27, 34, 0.16)',
         // Preserved Brand Tokens (backwards compatible across all 4 portals)
         brand: {
+          DEFAULT: '#2D2D92',
           primary: '#2D2D92',
           'primary-hover': '#222275',
           'bright': '#5050C9',

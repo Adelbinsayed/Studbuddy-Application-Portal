@@ -75,16 +75,18 @@ export default function Footer() {
               <div>
                 <p className="font-semibold text-paper flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-amber" />
-                  Dhaka Office
+                  Chattogram Office
                 </p>
-                <p className="text-paper/55 text-[12.5px] mt-1 pl-5">House #12, Road #04, Dhanmondi, Dhaka-1205</p>
+                <p className="text-paper/55 text-[12.5px] mt-1 pl-5">
+                  85/A, Saleh Noor Bhaban, Chatteshwari Road, Chawkbazar, Chattogram
+                </p>
               </div>
               <div>
                 <p className="font-semibold text-paper flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-amber" />
-                  Chattogram Office
+                  Dhaka Office
                 </p>
-                <p className="text-paper/55 text-[12.5px] mt-1 pl-5">Agrabad Commercial Area, Chattogram-4100</p>
+                <p className="text-paper/55 text-[12.5px] mt-1 pl-5">House #12, Road #04, Dhanmondi, Dhaka-1205</p>
               </div>
             </div>
           </div>

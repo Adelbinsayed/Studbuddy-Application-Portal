@@ -33,35 +33,20 @@ export function Reveal({ children, className = '', delay = 0, as: Tag = 'div' })
 }
 
 /**
- * Custom inline SVG brand mark: globe + dashed amber flight arc.
+ * StudyBuddy brand logo (/logo.png) across header and footer.
  */
 export function Logo({ dark = false, compact = false }) {
   return (
-    <span className="inline-flex items-center gap-2.5 group">
-      <svg
-        width="38"
-        height="38"
-        viewBox="0 0 44 44"
-        fill="none"
-        aria-hidden="true"
-        className="transition-transform duration-300 group-hover:rotate-[8deg]"
-      >
-        <circle cx="22" cy="22" r="14.5" stroke={dark ? '#f2f4ed' : '#0a1b22'} strokeWidth="2.2" />
-        <ellipse cx="22" cy="22" rx="14.5" ry="6" stroke={dark ? '#f2f4ed' : '#0a1b22'} strokeWidth="1.4" opacity="0.55" />
-        <line x1="22" y1="7.5" x2="22" y2="36.5" stroke={dark ? '#f2f4ed' : '#0a1b22'} strokeWidth="1.4" opacity="0.55" />
-        <path d="M4 30 C 14 14, 30 8, 41 5" stroke="#f4b53f" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="1 5" />
-        <path d="M41 5 L33.5 7.2 L38.4 12 Z" fill="#f4b53f" />
-      </svg>
-      {!compact && (
-        <span className="leading-none">
-          <span className={`block font-display font-semibold text-[1.35rem] tracking-tight ${dark ? 'text-paper' : 'text-ink'}`}>
-            Study<span className="italic text-brand-bright">Buddy</span>
-          </span>
-          <span className={`block font-mono text-[8.5px] tracking-[0.34em] uppercase mt-1 ${dark ? 'text-amber' : 'text-ink-faint'}`}>
-            Gateway · Dhaka
-          </span>
-        </span>
-      )}
+    <span
+      className={`inline-flex items-center group ${
+        dark ? 'bg-paper/95 px-3 py-1.5 rounded-[10px] border border-paper/20 w-fit' : ''
+      }`}
+    >
+      <img
+        src="/logo.png"
+        alt="StudyBuddy"
+        className={`${compact ? 'h-8' : 'h-9 sm:h-10'} w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]`}
+      />
     </span>
   );
 }

@@ -158,31 +158,35 @@ export default function LoginPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => fillDemo('student@studybuddy.com', 'Password123!')}
-                    className="h-9 px-2.5 rounded-[7px] bg-paper-warm border border-ink/20 font-mono text-[11px] font-semibold text-ink hover:border-ink cursor-pointer"
+                    onClick={() => fillDemo('student@studybuddy.com', 'student123')}
+                    className="p-2 rounded-[7px] bg-paper-warm border border-ink/20 text-left hover:border-ink cursor-pointer transition-colors"
                   >
-                    🎓 Student
+                    <div className="font-mono text-[11px] font-bold text-ink">🎓 Student</div>
+                    <div className="font-mono text-[9.5px] text-ink-faint truncate">student@studybuddy.com</div>
                   </button>
                   <button
                     type="button"
-                    onClick={() => fillDemo('agent@studybuddy.com', 'Password123!')}
-                    className="h-9 px-2.5 rounded-[7px] bg-paper-warm border border-ink/20 font-mono text-[11px] font-semibold text-ink hover:border-ink cursor-pointer"
+                    onClick={() => fillDemo('agent1@studybuddy.com', 'agent1123')}
+                    className="p-2 rounded-[7px] bg-paper-warm border border-ink/20 text-left hover:border-ink cursor-pointer transition-colors"
                   >
-                    🏢 Agent
+                    <div className="font-mono text-[11px] font-bold text-ink">🏢 Agent</div>
+                    <div className="font-mono text-[9.5px] text-ink-faint truncate">agent1@studybuddy.com</div>
                   </button>
                   <button
                     type="button"
-                    onClick={() => fillDemo('university@studybuddy.com', 'Password123!')}
-                    className="h-9 px-2.5 rounded-[7px] bg-paper-warm border border-ink/20 font-mono text-[11px] font-semibold text-ink hover:border-ink cursor-pointer"
+                    onClick={() => fillDemo('university@studybuddy.com', 'university123')}
+                    className="p-2 rounded-[7px] bg-paper-warm border border-ink/20 text-left hover:border-ink cursor-pointer transition-colors"
                   >
-                    🏛️ University
+                    <div className="font-mono text-[11px] font-bold text-ink">🏛️ University</div>
+                    <div className="font-mono text-[9.5px] text-ink-faint truncate">university@studybuddy.com</div>
                   </button>
                   <button
                     type="button"
-                    onClick={() => fillDemo('admin@studybuddy.com', 'Password123!')}
-                    className="h-9 px-2.5 rounded-[7px] bg-paper-warm border border-ink/20 font-mono text-[11px] font-semibold text-ink hover:border-ink cursor-pointer"
+                    onClick={() => fillDemo('sadmin@studybuddy.com', 'sadmin123')}
+                    className="p-2 rounded-[7px] bg-paper-warm border border-ink/20 text-left hover:border-ink cursor-pointer transition-colors"
                   >
-                    🛡️ Admin
+                    <div className="font-mono text-[11px] font-bold text-ink">🛡️ Super Admin</div>
+                    <div className="font-mono text-[9.5px] text-ink-faint truncate">sadmin@studybuddy.com</div>
                   </button>
                 </div>
               </div>

@@ -21,16 +21,15 @@ export const ACADEMIC_LEVELS = [
 export const ENGLISH_TESTS = ['IELTS', 'TOEFL', 'PTE', 'Duolingo'];
 
 export const DESTINATIONS = [
-  'Malaysia',
-  'UK',
   'Australia',
-  'New Zealand',
+  'Malaysia',
   'China',
-  'Spain',
-  'Ireland',
   'South Korea',
-  'Russia',
-  'Japan',
+  'Hungary',
+  'Lithuania',
+  'Finland',
+  'UK',
+  'New Zealand',
 ];
 
 export const SUBJECTS = [
@@ -54,11 +53,10 @@ export const VISA_COUNTRIES = [
   { name: 'Australia', code: 'Australia', flag: '🇦🇺' },
   { name: 'New Zealand', code: 'Newzeland', flag: '🇳🇿' },
   { name: 'China', code: 'China', flag: '🇨🇳' },
-  { name: 'Spain', code: 'Spain', flag: '🇪🇸' },
-  { name: 'Ireland', code: 'Ireland', flag: '🇮🇪' },
   { name: 'South Korea', code: 'SouthKorea', flag: '🇰🇷' },
-  { name: 'Russia', code: 'Russia', flag: '🇷🇺' },
-  { name: 'Japan', code: 'Japan', flag: '🇯🇵' },
+  { name: 'Hungary', code: 'Hungary', flag: '🇭🇺' },
+  { name: 'Lithuania', code: 'Lithuania', flag: '🇱🇹' },
+  { name: 'Finland', code: 'Finland', flag: '🇫🇮' },
 ];
 
 export const APPLICATION_STATUS = {

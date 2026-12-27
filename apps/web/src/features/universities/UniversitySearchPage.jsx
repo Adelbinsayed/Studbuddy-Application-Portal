@@ -275,25 +275,62 @@ export default function UniversitySearchPage() {
               </select>
             </div>
 
-            {/* Max Tuition Filter (BDT) */}
-            <div>
-              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase tracking-wider block mb-2">
-                Max Tuition / Year (BDT)
-              </label>
-              <select
+            {/* Max Tuition Filter Bar (Numeric Input + Range Slider) */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="max-tuition-input" className="font-satoshi font-semibold text-xs text-brand-text uppercase tracking-wider">
+                  Max Tuition / Year (BDT)
+                </label>
+                {maxTuition !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMaxTuition('');
+                      setPage(1);
+                    }}
+                    className="text-[11px] font-satoshi text-brand-primary hover:underline font-semibold"
+                  >
+                    Any
+                  </button>
+                )}
+              </div>
+
+              <input
+                id="max-tuition-input"
+                type="number"
+                min="0"
+                step="10000"
+                placeholder="Type amount (e.g. 10000 or 800000)"
                 value={maxTuition}
                 onChange={(e) => {
-                  setMaxTuition(e.target.value);
+                  const val = e.target.value;
+                  setMaxTuition(val === '' ? '' : String(Math.max(0, Number(val))));
                   setPage(1);
                 }}
-                className="w-full h-[44px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-medium text-brand-text focus:border-brand-primary outline-none"
-              >
-                <option value="">Any Budget</option>
-                <option value="500000">Under ৳5 Lac / year</option>
-                <option value="1000000">Under ৳10 Lac / year</option>
-                <option value="1500000">Under ৳15 Lac / year</option>
-                <option value="2000000">Under ৳20 Lac / year</option>
-              </select>
+                className="w-full h-[42px] px-3 bg-brand-surface border border-brand-border rounded-md font-satoshi text-xs font-semibold text-brand-text focus:border-brand-primary outline-none"
+              />
+
+              <input
+                type="range"
+                aria-label="Max tuition slider"
+                min="0"
+                max="5000000"
+                step="50000"
+                value={maxTuition === '' ? 5000000 : Math.min(5000000, Number(maxTuition))}
+                onChange={(e) => {
+                  const num = Number(e.target.value);
+                  setMaxTuition(num >= 5000000 ? '' : String(num));
+                  setPage(1);
+                }}
+                className="w-full accent-brand-primary cursor-pointer"
+              />
+              <div className="flex justify-between text-[11px] font-satoshi text-brand-muted">
+                <span>৳0</span>
+                <span className="font-semibold text-brand-primary">
+                  {maxTuition === '' ? 'No limit' : `Up to ${formatBDT(Number(maxTuition))}`}
+                </span>
+                <span>৳50L+</span>
+              </div>
             </div>
           </GlassCard>
         </aside>

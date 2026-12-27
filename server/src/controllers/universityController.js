@@ -111,7 +111,7 @@ export async function smartFilterUniversities(req, res, next) {
     const raw = String(req.body?.query || '').toLowerCase();
     const filters = {};
 
-    const countries = ['Australia', 'Malaysia', 'China', 'South Korea', 'Hungary', 'Lithuania'];
+    const countries = ['Australia', 'Malaysia', 'China', 'South Korea', 'Hungary', 'Lithuania', 'Finland'];
     const matchedCountry = countries.find((c) => raw.includes(c.toLowerCase()));
     if (matchedCountry) filters.country = matchedCountry;
 

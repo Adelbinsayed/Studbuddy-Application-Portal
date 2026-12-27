@@ -158,6 +158,20 @@ const COUNTRY_DATA = {
     estimatedProcessingTime: '6–10 Weeks (CoE + Visa)',
     livingCostSummary: '৳60,000 – ৳90,000 / month (JPY 70,000 – 100,000/mo)',
   },
+  Finland: {
+    country: 'Finland',
+    visaProcessSummary: 'Apply for a Finnish Residence Permit for Studies via Enter Finland after receiving your university offer letter, then complete biometric verification at VFS Global / Embassy of Finland.',
+    documentChecklist: [
+      'Valid Passport (Min 12 months validity)',
+      'Official Admission Letter & Tuition Fee Payment / Scholarship Letter',
+      'Bank Statement showing €6,720+/year (~৳8,80,000+) living funds in applicant’s own account',
+      'Health Insurance covering €40,000–€120,000 medical expenses',
+      'Attested Academic Certificates & Transcripts',
+      'IELTS / PTE / SAT / Entrance Exam Results',
+    ],
+    estimatedProcessingTime: '4–8 Weeks',
+    livingCostSummary: '৳85,000 – ৳1,10,000 / month (Approx €700 – €900/mo)',
+  },
 };
 
 /**

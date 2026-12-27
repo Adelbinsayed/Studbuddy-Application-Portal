@@ -101,6 +101,26 @@ const COUNTRY_UNIVERSITIES = {
       { name: 'Vilnius Academy of Arts (VAA)', city: 'Vilnius', tuitionBase: 480000, route: 'VIA_ADMIN', desc: 'Leading Baltic institution for graphic design and architecture.' },
     ],
   },
+  Finland: {
+    livingCost: 95000,
+    unis: [
+      { name: 'University of Helsinki', city: 'Helsinki', tuitionBase: 1950000, route: 'VIA_ADMIN', desc: 'Finland’s #1 comprehensive research university ranked among global top 100.' },
+      { name: 'Aalto University', city: 'Espoo', tuitionBase: 1850000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Nordic leader in technology, business, AI, and design.' },
+      { name: 'Tampere University', city: 'Tampere', tuitionBase: 1560000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Multidisciplinary Finnish university strong in software engineering and health.' },
+      { name: 'University of Oulu', city: 'Oulu', tuitionBase: 1430000, route: 'VIA_ADMIN', desc: 'Northern research hub famous for wireless communications, 6G, and IT.' },
+      { name: 'University of Turku', city: 'Turku', tuitionBase: 1500000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Historic Finnish university offering English-taught STEM and biosciences.' },
+      { name: 'LUT University', city: 'Lappeenranta', tuitionBase: 1450000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Clean energy, mechanical engineering, and business analytics pioneer.' },
+      { name: 'University of Jyväskylä', city: 'Jyväskylä', tuitionBase: 1380000, route: 'VIA_ADMIN', desc: 'Renowned for cybersecurity, education sciences, and data analytics.' },
+      { name: 'University of Eastern Finland (UEF)', city: 'Kuopio', tuitionBase: 1300000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Leading university in public health, photonics, and environmental sciences.' },
+      { name: 'Åbo Akademi University', city: 'Turku', tuitionBase: 1350000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Strong chemical engineering, IT, and governance master’s programs.' },
+      { name: 'University of Vaasa', city: 'Vaasa', tuitionBase: 1320000, route: 'VIA_ADMIN', desc: 'Nordic energy-hub university known for finance, business, and smart systems.' },
+      { name: 'Metropolia University of Applied Sciences', city: 'Helsinki', tuitionBase: 1170000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Finland’s largest UAS offering career-ready IT, civil, and nursing degrees.' },
+      { name: 'Haaga-Helia University of Applied Sciences', city: 'Helsinki', tuitionBase: 1150000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Top applied university for hospitality, tourism, and business IT.' },
+      { name: 'Laurea University of Applied Sciences', city: 'Vantaa', tuitionBase: 1100000, route: 'VIA_ADMIN', desc: 'Practical degree tracks in cybersecurity, business, and service design.' },
+      { name: 'LAB University of Applied Sciences', city: 'Lahti', tuitionBase: 1040000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Affordable Finnish UAS strong in mechanical engineering and graphic design.' },
+      { name: 'Savonia University of Applied Sciences', city: 'Kuopio', tuitionBase: 1040000, route: 'DIRECT_TO_UNIVERSITY', desc: 'Applied engineering, IoT, and international business programs.' },
+    ],
+  },
 };
 
 const SUBJECT_TRACKS = [

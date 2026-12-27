@@ -237,9 +237,9 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     return { status: res.status, json };
   }
 
-  it('verifies seeded catalog has 60 universities across 6 countries and 100 students', async () => {
-    expect(store.universities).toHaveLength(60);
-    expect(store.courses).toHaveLength(120);
+  it('verifies seeded catalog has 75 universities across 7 countries and 100 students', async () => {
+    expect(store.universities).toHaveLength(75);
+    expect(store.courses).toHaveLength(150);
     expect(store.users.filter((u) => u.role === 'student')).toHaveLength(100);
     expect(store.users.filter((u) => u.role === 'university')).toHaveLength(6);
 
@@ -392,7 +392,7 @@ describe('E2E Portal Flow: 25 Students, 6 Countries, University Admins & Super A
     const analyticsRes = await api('/api/admin/analytics', { token: adminToken });
     expect(analyticsRes.status).toBe(200);
     expect(analyticsRes.json.data.totalApplications).toBe(2);
-    expect(analyticsRes.json.data.totalUniversities).toBe(60);
+    expect(analyticsRes.json.data.totalUniversities).toBe(75);
     expect(analyticsRes.json.data.totalStudents).toBe(100);
     expect(analyticsRes.json.data.byStatus.ACCEPTED).toBe(1);
 

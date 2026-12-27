@@ -1,15 +1,30 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { ShieldCheck, GraduationCap, Award, Building2, ChevronRight, Globe2, Calendar, MapPin, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ShieldCheck, GraduationCap, Award, Building2, ChevronRight, Globe2, Calendar, MapPin, Sparkles, Search } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import { ROUTES, getDashboardRoute } from '../../lib/routes';
 import { tokenStorage } from '../../lib/tokenStorage';
-import { DESTINATIONS } from '../../shared/utils';
+import { DESTINATIONS, SUBJECTS } from '../../shared/utils';
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const user = tokenStorage.getUser();
   const isLoggedIn = Boolean(user && tokenStorage.getAccessToken());
+  const [heroCountry, setHeroCountry] = useState('');
+  const [heroLevel, setHeroLevel] = useState('');
+  const [heroSubject, setHeroSubject] = useState('');
+  const [heroMaxIelts, setHeroMaxIelts] = useState('');
+
+  const handleHeroSearch = (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (heroCountry) params.set('country', heroCountry);
+    if (heroLevel) params.set('level', heroLevel);
+    if (heroSubject) params.set('subject', heroSubject);
+    if (heroMaxIelts) params.set('maxIelts', heroMaxIelts);
+    navigate(`${ROUTES.UNIVERSITIES}?${params.toString()}`);
+  };
   return (
     <div className="flex flex-col min-h-screen bg-[#FCFDFB]">
       
@@ -44,6 +59,64 @@ export default function HomePage() {
               </GlassButton>
             </Link>
           </div>
+
+          {/* Embedded Quick-Match Bar */}
+          <form
+            onSubmit={handleHeroSearch}
+            className="mt-10 max-w-4xl mx-auto bg-white/90 backdrop-blur-md p-3 rounded-2xl border border-brand-border shadow-lg grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 text-left"
+          >
+            <select
+              value={heroCountry}
+              onChange={(e) => setHeroCountry(e.target.value)}
+              aria-label="Destination country"
+              className="h-11 px-3 rounded-lg bg-brand-bgSubtle border border-brand-border font-satoshi text-xs font-semibold text-brand-text outline-none"
+            >
+              <option value="">Any Country</option>
+              {DESTINATIONS.slice(0, 6).map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+
+            <select
+              value={heroLevel}
+              onChange={(e) => setHeroLevel(e.target.value)}
+              aria-label="Degree level"
+              className="h-11 px-3 rounded-lg bg-brand-bgSubtle border border-brand-border font-satoshi text-xs font-semibold text-brand-text outline-none"
+            >
+              <option value="">Any Degree</option>
+              <option value="Bachelor">Bachelor</option>
+              <option value="Master">Master</option>
+            </select>
+
+            <select
+              value={heroSubject}
+              onChange={(e) => setHeroSubject(e.target.value)}
+              aria-label="Subject"
+              className="h-11 px-3 rounded-lg bg-brand-bgSubtle border border-brand-border font-satoshi text-xs font-semibold text-brand-text outline-none"
+            >
+              <option value="">Any Subject</option>
+              {SUBJECTS.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+
+            <select
+              value={heroMaxIelts}
+              onChange={(e) => setHeroMaxIelts(e.target.value)}
+              aria-label="Your IELTS score"
+              className="h-11 px-3 rounded-lg bg-brand-bgSubtle border border-brand-border font-satoshi text-xs font-semibold text-brand-text outline-none"
+            >
+              <option value="">Any IELTS</option>
+              <option value="5.5">IELTS ≤ 5.5</option>
+              <option value="6.0">IELTS ≤ 6.0</option>
+              <option value="6.5">IELTS ≤ 6.5</option>
+            </select>
+
+            <GlassButton type="submit" variant="primary" size="sm" fullWidth className="h-11">
+              <Search className="w-4 h-4 mr-1.5" />
+              Find Matches
+            </GlassButton>
+          </form>
 
         </div>
       </section>

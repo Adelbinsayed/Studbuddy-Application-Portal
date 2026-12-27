@@ -30,11 +30,13 @@ const courseSchema = new Schema(
     tuitionPerYear: { type: Number, required: true }, // in BDT (indexed below)
     currency: { type: String, default: 'BDT' },
     intakes: [{ type: String }], // e.g. ["January 2026", "September 2026"]
+    tags: [{ type: String }], // e.g. ["High Job Demand", "Fast Acceptance", "Scholarships Available"]
     requirements: {
       minGpa: { type: Number, default: 2.5 },
       gpaScale: { type: Number, default: 4.0 },
       englishTest: { type: String, default: 'IELTS' },
       minEnglishScore: { type: Number, default: 6.0 },
+      conditionalEnglishScore: { type: Number, default: 5.5 },
       workExperienceRequired: { type: Boolean, default: false },
     },
   },

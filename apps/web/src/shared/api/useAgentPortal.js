@@ -34,6 +34,16 @@ export function useAgentCommissions() {
   });
 }
 
+export function useAgentApplications() {
+  return useQuery({
+    queryKey: ['agentApplications'],
+    queryFn: async () => {
+      const response = await axiosClient.get('/agents/applications');
+      return response.data.data;
+    },
+  });
+}
+
 export function useClaimCommission() {
   const queryClient = useQueryClient();
   return useMutation({

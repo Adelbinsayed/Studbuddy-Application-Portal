@@ -7,6 +7,7 @@ import { ROUTES } from '../lib/routes';
 import HomePage from '../features/home/HomePage';
 import UniversitySearchPage from '../features/universities/UniversitySearchPage';
 import UniversityProfilePage from '../features/universities/UniversityProfilePage';
+import ComparePage from '../features/universities/ComparePage';
 import CountryGuidelinePage from '../features/guidelines/CountryGuidelinePage';
 import ServicesMarketplacePage from '../features/services/ServicesMarketplacePage';
 
@@ -32,6 +33,7 @@ export default function AppRouter() {
             {/* Public Routes */}
             <Route path={ROUTES.HOME} element={<HomePage />} />
             <Route path={ROUTES.UNIVERSITIES} element={<UniversitySearchPage />} />
+            <Route path={ROUTES.COMPARE} element={<ComparePage />} />
             <Route path={ROUTES.UNIVERSITY_DETAIL()} element={<UniversityProfilePage />} />
             <Route path={ROUTES.GUIDELINES()} element={<CountryGuidelinePage />} />
             <Route path="/services" element={<ServicesMarketplacePage />} />

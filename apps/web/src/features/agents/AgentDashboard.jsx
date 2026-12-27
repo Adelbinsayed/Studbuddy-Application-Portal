@@ -6,12 +6,15 @@ import GlassInput from '../../components/ui/GlassInput';
 import StatusBadge from '../../components/ui/StatusBadge';
 import EmptyState from '../../components/ui/EmptyState';
 import AddStudentLeadModal from './AddStudentLeadModal';
+import { Link } from 'react-router-dom';
 import {
   useAgentLeads,
   useCreateLead,
   useAgentCommissions,
   useClaimCommission,
+  useAgentApplications,
 } from '../../shared/api/useAgentPortal';
+import { ROUTES } from '../../lib/routes';
 import { formatBDT, DESTINATIONS } from '../../shared/utils';
 import { tokenStorage } from '../../lib/tokenStorage';
 
@@ -19,6 +22,7 @@ export default function AgentDashboard() {
   const user = tokenStorage.getUser();
   const { data: leads = [], isLoading: leadsLoading } = useAgentLeads();
   const { data: commResponse, isLoading: commLoading } = useAgentCommissions();
+  const { data: agentApps = [] } = useAgentApplications();
 
   const createLeadMutation = useCreateLead();
   const claimCommMutation = useClaimCommission();
@@ -133,6 +137,16 @@ export default function AgentDashboard() {
         >
           Commission Ledger ({commissions.length})
         </button>
+        <button
+          onClick={() => setActiveTab('applications')}
+          className={`py-3 px-6 font-jakarta font-bold text-sm border-b-2 transition-all min-h-[44px] ${
+            activeTab === 'applications'
+              ? 'border-brand-primary text-brand-primary bg-brand-primary/5'
+              : 'border-transparent text-brand-muted hover:text-brand-text'
+          }`}
+        >
+          Applications ({agentApps.length})
+        </button>
       </div>
 
       {/* Tab 1: Student Leads CRM Table */}
@@ -234,6 +248,52 @@ export default function AgentDashboard() {
                           <span className="text-xs text-brand-muted">—</span>
                         )}
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </GlassCard>
+      )}
+
+      {/* Tab 3: Agent Applications Pipeline */}
+      {activeTab === 'applications' && (
+        <GlassCard className="p-0 overflow-hidden shadow-lg border-brand-border">
+          {agentApps.length === 0 ? (
+            <EmptyState
+              icon={ArrowUpRight}
+              title="No Applications Submitted Yet"
+              description="Browse partner universities and submit applications on behalf of your registered student leads."
+              action={
+                <Link to={ROUTES.UNIVERSITIES}>
+                  <GlassButton variant="primary" size="sm">
+                    Browse Universities & Apply
+                  </GlassButton>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left font-satoshi text-sm">
+                <thead className="bg-brand-bgSubtle border-b border-brand-border font-jakarta font-bold text-xs text-brand-primary uppercase tracking-wider">
+                  <tr>
+                    <th className="p-4">Student</th>
+                    <th className="p-4">University & Course</th>
+                    <th className="p-4">Intake</th>
+                    <th className="p-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-brand-border">
+                  {agentApps.map((app) => (
+                    <tr key={app._id} className="hover:bg-brand-bgSubtle/50">
+                      <td className="p-4 font-jakarta font-bold text-brand-text">{app.student?.fullName}</td>
+                      <td className="p-4">
+                        <div className="font-semibold text-brand-text">{app.university?.name}</div>
+                        <div className="text-xs text-brand-muted">{app.course?.name}</div>
+                      </td>
+                      <td className="p-4 text-xs">{app.intake}</td>
+                      <td className="p-4"><StatusBadge status={app.status} /></td>
                     </tr>
                   ))}
                 </tbody>

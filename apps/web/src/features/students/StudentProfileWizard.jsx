@@ -12,6 +12,7 @@ export default function StudentProfileWizard({ onComplete }) {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   // Wizard Form State
   const [academic, setAcademic] = useState({
@@ -82,31 +83,46 @@ export default function StudentProfileWizard({ onComplete }) {
   };
 
   const handleSaveStep = async () => {
+    setSaveError('');
     try {
-      const payload = {
-        academicHistory: [
-          {
-            level: academic.level,
-            institution: academic.institution,
-            gpa: Number(academic.gpa) || 0,
-            scale: Number(academic.scale) || 4.0,
-            graduationYear: Number(academic.graduationYear) || 2024,
+      let payload = {};
+      if (currentStep === 1) {
+        const existingHistory = Array.isArray(profile?.academicHistory) ? profile.academicHistory.slice(1) : [];
+        payload = {
+          academicHistory: [
+            {
+              level: academic.level,
+              institution: academic.institution,
+              gpa: Number(academic.gpa) || 0,
+              scale: Number(academic.scale) || 4.0,
+              graduationYear: Number(academic.graduationYear) || 2024,
+            },
+            ...existingHistory,
+          ],
+        };
+      } else if (currentStep === 2) {
+        payload = {
+          englishTest: {
+            type: englishTest.type,
+            score: Number(englishTest.score) || 0,
           },
-        ],
-        englishTest: {
-          type: englishTest.type,
-          score: Number(englishTest.score) || 0,
-        },
-        financials: {
-          sponsorType: financials.sponsorType,
-          proofOfFundsAmount: Number(financials.proofOfFundsAmount) || 0,
-          currency: 'BDT',
-        },
-        preferences: {
-          countries: preferences.countries,
-          intake: preferences.intake,
-        },
-      };
+        };
+      } else if (currentStep === 3) {
+        payload = {
+          financials: {
+            sponsorType: financials.sponsorType,
+            proofOfFundsAmount: Number(financials.proofOfFundsAmount) || 0,
+            currency: 'BDT',
+          },
+        };
+      } else {
+        payload = {
+          preferences: {
+            countries: preferences.countries,
+            intake: preferences.intake,
+          },
+        };
+      }
 
       await updateProfileMutation.mutateAsync(payload);
       setSaveSuccess(true);
@@ -118,7 +134,7 @@ export default function StudentProfileWizard({ onComplete }) {
         onComplete();
       }
     } catch (err) {
-      console.error('Failed to save profile step:', err);
+      setSaveError(err.response?.data?.message || 'Failed to save profile step. Please try again.');
     }
   };
 

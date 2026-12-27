@@ -5,6 +5,7 @@
 export const ROUTES = {
   HOME: '/',
   UNIVERSITIES: '/universities',
+  COMPARE: '/compare',
   UNIVERSITY_DETAIL: (id: string = ':id') => `/universities/${id}`,
   GUIDELINES: (country: string = ':country') => `/guidelines/${country}`,
   LOGIN: '/login',

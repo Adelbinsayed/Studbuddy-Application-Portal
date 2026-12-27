@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Filter, X, Search, GraduationCap, MapPin, ChevronRight, SlidersHorizontal, BookOpen } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Filter, X, Search, GraduationCap, MapPin, ChevronRight, SlidersHorizontal, BookOpen, Sparkles, Scale } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import { useUniversities } from '../../shared/api/useUniversities';
+import { axiosClient } from '../../lib/axiosClient';
 import { formatBDT, DESTINATIONS, SUBJECTS } from '../../shared/utils';
 import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES } from '../../lib/routes';
+import { getCompareList, toggleCompareUni } from './ComparePage';
 
 export default function UniversitySearchPage() {
   const navigate = useNavigate();
@@ -15,18 +17,37 @@ export default function UniversitySearchPage() {
 
   // Filters State
   const [selectedCountry, setSelectedCountry] = useState(searchParams.get('country') || '');
-  const [selectedLevel, setSelectedLevel] = useState('');
+  const [selectedLevel, setSelectedLevel] = useState(searchParams.get('level') || '');
+  const [selectedSubject, setSelectedSubject] = useState(searchParams.get('subject') || '');
+  const [maxTuition, setMaxTuition] = useState(searchParams.get('maxTuition') || '');
+  const [maxIelts, setMaxIelts] = useState(searchParams.get('maxIelts') || '');
+  const [noAppFee, setNoAppFee] = useState(searchParams.get('noAppFee') === 'true');
+  const [hasScholarship, setHasScholarship] = useState(searchParams.get('hasScholarship') === 'true');
+  const [postStudyWork, setPostStudyWork] = useState(searchParams.get('postStudyWork') === 'true');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [smartQuery, setSmartQuery] = useState('');
+  const [smartLoading, setSmartLoading] = useState(false);
+  const [compareItems, setCompareItems] = useState(getCompareList);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     const paramCountry = searchParams.get('country') || '';
+    const paramLevel = searchParams.get('level') || '';
+    const paramSubject = searchParams.get('subject') || '';
+    const paramIelts = searchParams.get('maxIelts') || '';
     setSelectedCountry(paramCountry);
+    setSelectedLevel(paramLevel);
+    setSelectedSubject(paramSubject);
+    setMaxIelts(paramIelts);
     setPage(1);
   }, [searchParams]);
-  const [selectedSubject, setSelectedSubject] = useState('');
-  const [maxTuition, setMaxTuition] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const sync = () => setCompareItems(getCompareList());
+    window.addEventListener('compare-updated', sync);
+    return () => window.removeEventListener('compare-updated', sync);
+  }, []);
 
   // Fetch Universities via React Query
   const { data: apiResponse, isLoading } = useUniversities({
@@ -34,6 +55,10 @@ export default function UniversitySearchPage() {
     level: selectedLevel,
     subject: selectedSubject,
     maxTuition: maxTuition ? Number(maxTuition) : undefined,
+    maxIelts: maxIelts ? Number(maxIelts) : undefined,
+    noAppFee: noAppFee ? 'true' : undefined,
+    hasScholarship: hasScholarship ? 'true' : undefined,
+    postStudyWork: postStudyWork ? 'true' : undefined,
     search: searchQuery,
     page,
     limit: 6,
@@ -42,17 +67,45 @@ export default function UniversitySearchPage() {
   const universities = apiResponse?.data || [];
   const pagination = apiResponse?.pagination || { page: 1, pages: 1, total: 0 };
 
+  const handleSmartSearch = async (e) => {
+    e.preventDefault();
+    if (!smartQuery.trim()) return;
+    setSmartLoading(true);
+    try {
+      const res = await axiosClient.post('/universities/smart-filter', { query: smartQuery });
+      const f = res.data.data || {};
+      if (f.country) setSelectedCountry(f.country);
+      if (f.level) setSelectedLevel(f.level);
+      if (f.subject) setSelectedSubject(f.subject);
+      if (f.maxTuition) setMaxTuition(f.maxTuition);
+      if (f.maxIelts) setMaxIelts(f.maxIelts);
+      if (f.noAppFee === 'true') setNoAppFee(true);
+      if (f.hasScholarship === 'true') setHasScholarship(true);
+      if (f.postStudyWork === 'true') setPostStudyWork(true);
+      setPage(1);
+    } finally {
+      setSmartLoading(false);
+    }
+  };
+
   const handleClearFilters = () => {
     setSelectedCountry('');
     setSelectedLevel('');
     setSelectedSubject('');
     setMaxTuition('');
+    setMaxIelts('');
+    setNoAppFee(false);
+    setHasScholarship(false);
+    setPostStudyWork(false);
     setSearchQuery('');
+    setSmartQuery('');
     setPage(1);
     setMobileFilterOpen(false);
   };
 
-  const hasActiveFilters = Boolean(selectedCountry || selectedLevel || selectedSubject || maxTuition || searchQuery);
+  const hasActiveFilters = Boolean(
+    selectedCountry || selectedLevel || selectedSubject || maxTuition || maxIelts || noAppFee || hasScholarship || postStudyWork || searchQuery
+  );
 
   return (
     <div className="min-h-screen bg-[#FCFDFB] pb-16 pt-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -92,6 +145,47 @@ export default function UniversitySearchPage() {
           <SlidersHorizontal className="w-5 h-5" />
           <span>Filters {hasActiveFilters ? '• Active' : ''}</span>
         </GlassButton>
+      </div>
+
+      {/* AI Smart Search & High-Intent Filter Chips */}
+      <div className="mb-6 space-y-3">
+        <form onSubmit={handleSmartSearch} className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Sparkles className="w-4 h-4 text-brand-accent absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={smartQuery}
+              onChange={(e) => setSmartQuery(e.target.value)}
+              placeholder='Smart Search: e.g. "Master in CS in Malaysia under 8 lac with low IELTS"'
+              className="w-full h-[44px] pl-10 pr-4 bg-brand-surface border border-brand-border rounded-lg font-satoshi text-xs text-brand-text focus:border-brand-primary outline-none"
+            />
+          </div>
+          <GlassButton type="submit" variant="secondary" size="sm" disabled={smartLoading} className="h-[44px] px-5">
+            {smartLoading ? 'Matching...' : 'AI Smart Filter'}
+          </GlassButton>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { label: 'No Application Fee (৳0)', active: noAppFee, toggle: () => { setNoAppFee(!noAppFee); setPage(1); } },
+            { label: 'Scholarships Available', active: hasScholarship, toggle: () => { setHasScholarship(!hasScholarship); setPage(1); } },
+            { label: 'Low IELTS (≤ 6.0)', active: maxIelts === '6.0', toggle: () => { setMaxIelts(maxIelts === '6.0' ? '' : '6.0'); setPage(1); } },
+            { label: 'Post-Study Work', active: postStudyWork, toggle: () => { setPostStudyWork(!postStudyWork); setPage(1); } },
+          ].map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              onClick={chip.toggle}
+              className={`px-3.5 py-1.5 rounded-pill font-jakarta font-semibold text-xs border transition-all ${
+                chip.active
+                  ? 'bg-brand-primary text-white border-brand-primary shadow-sm'
+                  : 'bg-brand-surface text-brand-text border-brand-border hover:bg-brand-bgSubtle'
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Main Layout: Left Filter Rail (Desktop) + Right Results Grid */}
@@ -257,9 +351,28 @@ export default function UniversitySearchPage() {
                         </div>
 
                         {/* Title */}
-                        <h3 className="font-jakarta font-bold text-lg text-brand-text leading-snug mb-2 line-clamp-2">
+                        <h3 className="font-jakarta font-bold text-lg text-brand-text leading-snug mb-2 line-clamp-2 min-h-[3rem]">
                           {uni.name}
                         </h3>
+
+                        {/* High-Intent Feature Badges */}
+                        <div className="flex flex-wrap gap-1.5 mb-3">
+                          {uni.applicationFeeBDT === 0 && (
+                            <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-jakarta font-bold">
+                              No App Fee
+                            </span>
+                          )}
+                          {uni.postStudyWorkAvailable !== false && (
+                            <span className="px-2 py-0.5 rounded bg-blue-100 text-brand-primary text-[10px] font-jakarta font-bold">
+                              Post-Study Work
+                            </span>
+                          )}
+                          {uni.scholarships?.length > 0 && (
+                            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-jakarta font-bold">
+                              Scholarships
+                            </span>
+                          )}
+                        </div>
 
                         {/* Description */}
                         <p className="font-satoshi text-xs text-brand-muted line-clamp-2 mb-4 leading-relaxed">
@@ -289,16 +402,25 @@ export default function UniversitySearchPage() {
                       </div>
 
                       {/* Card Footer CTA */}
-                      <div className="pt-2 border-t border-brand-border">
-                        <GlassButton
-                          variant="primary"
-                          size="sm"
-                          fullWidth
-                          onClick={() => navigate(ROUTES.UNIVERSITY_DETAIL(uni._id))}
+                      <div className="pt-2 border-t border-brand-border flex items-center gap-2">
+                        <Link to={ROUTES.UNIVERSITY_DETAIL(uni._id)} className="flex-1">
+                          <GlassButton variant="primary" size="sm" fullWidth>
+                            View Profile & Apply
+                            <ChevronRight className="w-4 h-4 ml-1" />
+                          </GlassButton>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setCompareItems(toggleCompareUni(uni))}
+                          className={`px-3 h-[36px] rounded-md border text-xs font-jakarta font-semibold transition-colors ${
+                            compareItems.some((c) => c._id === uni._id)
+                              ? 'bg-brand-accent text-brand-text border-brand-accent'
+                              : 'bg-brand-surface text-brand-muted border-brand-border hover:border-brand-primary'
+                          }`}
+                          title="Add to compare"
                         >
-                          View Profile & Apply
-                          <ChevronRight className="w-4 h-4 ml-1" />
-                        </GlassButton>
+                          <Scale className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </GlassCard>
                   );
@@ -334,6 +456,20 @@ export default function UniversitySearchPage() {
 
         </section>
       </div>
+
+      {/* Floating Compare Pill */}
+      {compareItems.length > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
+          <Link
+            to={ROUTES.COMPARE}
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-pill bg-brand-text text-white font-jakarta font-bold text-sm shadow-2xl hover:bg-brand-primary transition-colors"
+          >
+            <Scale className="w-4 h-4 text-brand-accent" />
+            Compare Universities ({compareItems.length}/4)
+            <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
 
       {/* Mobile Filter Bottom-Sheet Drawer */}
       {mobileFilterOpen && (

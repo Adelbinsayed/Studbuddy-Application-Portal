@@ -35,6 +35,32 @@ const universitySchema = new Schema(
     description: { type: String, default: '' },
     livingCostEstimateMonthly: { type: Number, default: 0 }, // in BDT or local currency
     currency: { type: String, default: 'BDT' },
+    institutionType: { type: String, enum: ['Public', 'Private'], default: 'Public' },
+    acceptanceRate: { type: Number, default: 65 },
+    applicationFeeBDT: { type: Number, default: 0, index: true },
+    avgProcessingDays: { type: Number, default: 14 },
+    postStudyWorkAvailable: { type: Boolean, default: true },
+    officialWebsite: { type: String, default: '' },
+    academicCycle: { type: String, default: '2026-2027' },
+    verifiedAt: { type: Date, default: Date.now },
+    scholarships: [
+      {
+        name: { type: String, required: true },
+        level: { type: String, default: 'All Levels' },
+        amountRange: { type: String, default: 'Up to 30% Tuition' },
+        automaticConsideration: { type: Boolean, default: true },
+        deadline: { type: String, default: 'Rolling' },
+      },
+    ],
+    deadlines: [
+      {
+        intake: { type: String, required: true },
+        level: { type: String, default: 'All Levels' },
+        type: { type: String, enum: ['Rolling', 'Fixed'], default: 'Rolling' },
+        status: { type: String, enum: ['Open', 'Waitlist', 'Closed'], default: 'Open' },
+        date: { type: String, default: 'Rolling Admissions' },
+      },
+    ],
     selfManageCatalog: { type: Boolean, default: false },
     routing: {
       studentSubmissionRoute: {

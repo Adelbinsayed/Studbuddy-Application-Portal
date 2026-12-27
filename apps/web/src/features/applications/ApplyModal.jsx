@@ -3,23 +3,34 @@ import { X, Upload, CheckCircle2, ChevronRight, FileText, AlertCircle } from 'lu
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import { useCreateApplication } from '../../shared/api/useApplications';
+import { useAgentLeads } from '../../shared/api/useAgentPortal';
+import { tokenStorage } from '../../lib/tokenStorage';
 
 export default function ApplyModal({ course, university, onClose, onSuccess }) {
+  const user = tokenStorage.getUser();
+  const isAgent = user?.role === 'agent';
   const createApplicationMutation = useCreateApplication();
+  const { data: leads = [] } = useAgentLeads();
 
   const [intake, setIntake] = useState(course?.intakes?.[0] || 'September 2026');
+  const [targetStudentId, setTargetStudentId] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (isAgent && !targetStudentId) {
+      setError('Please select a student lead to apply on behalf of.');
+      return;
+    }
     setSubmitting(true);
 
     try {
       const application = await createApplicationMutation.mutateAsync({
         courseId: course._id,
         intake,
+        ...(isAgent ? { targetStudentId } : {}),
       });
 
       if (onSuccess) onSuccess(application);
@@ -59,6 +70,27 @@ export default function ApplyModal({ course, university, onClose, onSuccess }) {
             <div className="p-4 rounded-md bg-brand-alert/10 border border-brand-alert/30 text-brand-alert text-xs font-satoshi flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {isAgent && (
+            <div>
+              <label className="font-satoshi font-semibold text-xs text-brand-text uppercase block mb-2">
+                Select Student Lead *
+              </label>
+              <select
+                value={targetStudentId}
+                onChange={(e) => setTargetStudentId(e.target.value)}
+                required
+                className="w-full h-[48px] px-4 bg-brand-surface border-[1.5px] border-brand-border rounded-md font-satoshi text-sm text-brand-text focus:border-brand-primary outline-none"
+              >
+                <option value="">Choose a student lead...</option>
+                {leads.map((lead) => (
+                  <option key={lead._id} value={lead._id}>
+                    {lead.fullName} ({lead.email})
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 

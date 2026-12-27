@@ -251,12 +251,20 @@ export default function MailboxPage() {
                     type="button"
                     onClick={() => handleSelectThread(t)}
                     className={`w-full text-left p-4 transition-colors cursor-pointer ${
-                      isSelected ? 'bg-brand-primary/10' : 'hover:bg-brand-bgSubtle/70'
+                      isSelected
+                        ? 'bg-brand-primary/10'
+                        : t.isUnread
+                        ? 'bg-amber-50/90 ring-1 ring-inset ring-amber-300'
+                        : 'hover:bg-brand-bgSubtle/70'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-jakarta font-bold text-xs text-brand-text truncate flex items-center gap-1.5">
-                        {t.isUnread && <span className="w-2 h-2 rounded-full bg-brand-primary shrink-0" />}
+                        {t.isUnread && (
+                          <span className="px-1.5 py-0.5 rounded bg-brand-primary text-white font-mono text-[9px] uppercase">
+                            Unread
+                          </span>
+                        )}
                         {t.applicationData?.student?.fullName || 'Application'}
                       </span>
                       <span className="text-[10px] font-mono text-brand-muted shrink-0">

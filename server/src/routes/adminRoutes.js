@@ -4,6 +4,7 @@ import {
   forwardApplicationToUniversity,
   forwardOfferToStudent,
   submitOfferByAdmin,
+  getAllStudentsAdmin,
   getStudentByIdAdmin,
   getPendingAccounts,
   approveAccount,
@@ -27,6 +28,7 @@ router.get('/applications', getAllApplications);
 router.post('/applications/:id/forward-to-university', forwardApplicationToUniversity);
 router.post('/applications/:id/forward-to-student', forwardOfferToStudent);
 router.post('/applications/:id/submit-offer', submitOfferByAdmin);
+router.get('/students', getAllStudentsAdmin);
 router.get('/students/:id', getStudentByIdAdmin);
 router.post('/universities/:id/staff', createUniversityStaff);
 router.patch('/universities/:id/routing', updateUniversityRouting);

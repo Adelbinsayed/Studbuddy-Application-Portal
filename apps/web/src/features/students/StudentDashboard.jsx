@@ -24,8 +24,15 @@ export default function StudentDashboard() {
 
   const recommendedUnis = unisResponse?.data || [];
 
-  // Calculate completion
-  const isProfileComplete = Boolean(profile?.academicHistory?.length > 0 && profile?.englishTest?.score);
+  // Calculate full profile completion (matches Agent Lead form requirements)
+  const isProfileComplete = Boolean(
+    profile?.fullName &&
+      profile?.phone &&
+      profile?.passportNumber &&
+      profile?.presentAddress &&
+      profile?.academicHistory?.length > 0 &&
+      profile?.englishTest?.score
+  );
 
   if (isLoading) {
     return (
@@ -48,8 +55,13 @@ export default function StudentDashboard() {
             <GraduationCap className="w-8 h-8 text-brand-accent shrink-0" />
             <span>Welcome, {profile?.fullName || 'Student'}</span>
           </h1>
-          <p className="font-satoshi text-brand-muted text-sm mt-1">
-            Student Portal • Bangladesh Applicant Gateway
+          <p className="font-satoshi text-brand-muted text-sm mt-1 flex flex-wrap items-center gap-2">
+            <span>Student Portal • Bangladesh Applicant Gateway</span>
+            {profile?.studentId && (
+              <span className="px-2 py-0.5 rounded bg-brand-primary/10 text-brand-primary font-mono text-xs font-bold">
+                ID: {profile.studentId}
+              </span>
+            )}
           </p>
         </div>
 

@@ -109,6 +109,17 @@ export function useCreateUniversityStaff() {
   });
 }
 
+export function useAdminStudents() {
+  return useQuery({
+    queryKey: ['adminStudents'],
+    queryFn: async () => {
+      const response = await axiosClient.get('/admin/students');
+      return response.data.data;
+    },
+    staleTime: 1000 * 15,
+  });
+}
+
 export function useAdminStudentDetail(id) {
   return useQuery({
     queryKey: ['adminStudent', id],

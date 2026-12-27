@@ -1,4 +1,4 @@
-import { Student, User } from '../models/User.js';
+import { Student, User, generateStudentId } from '../models/User.js';
 import { Application } from '../models/Application.js';
 import { Commission } from '../models/Commission.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -57,11 +57,12 @@ export async function createStudentLead(req, res, next) {
 
     const existing = await User.findOne({ email: studentEmail.toLowerCase() });
     if (existing) {
-      throw new ApiError(409, 'A student account with this email address already exists');
+      throw new ApiError(409, 'Email already in use');
     }
 
     const passwordHash = await User.hashPassword('StudentLead123!');
     const student = await Student.create({
+      studentId: generateStudentId(),
       email: studentEmail.toLowerCase(),
       passwordHash,
       fullName: name || 'Student Lead',

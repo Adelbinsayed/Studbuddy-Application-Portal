@@ -3,14 +3,28 @@ import { X, Upload, CheckCircle2, ChevronRight, FileText, AlertCircle } from 'lu
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import { useCreateApplication } from '../../shared/api/useApplications';
+import { useStudentProfile } from '../../shared/api/useStudents';
 import { useAgentLeads } from '../../shared/api/useAgentPortal';
 import { tokenStorage } from '../../lib/tokenStorage';
+import { ROUTES } from '../../lib/routes';
 
 export default function ApplyModal({ course, university, defaultStudentId = '', onClose, onSuccess }) {
   const user = tokenStorage.getUser();
   const isAgent = user?.role === 'agent';
   const createApplicationMutation = useCreateApplication();
+  const { data: studentProfile } = useStudentProfile();
   const { data: leads = [] } = useAgentLeads();
+
+  const isStudentProfileComplete =
+    isAgent ||
+    Boolean(
+      studentProfile?.fullName &&
+        studentProfile?.phone &&
+        studentProfile?.passportNumber &&
+        studentProfile?.presentAddress &&
+        studentProfile?.academicHistory?.length > 0 &&
+        studentProfile?.englishTest?.score
+    );
 
   const [intake, setIntake] = useState(course?.intakes?.[0] || 'September 2026');
   const [targetStudentId, setTargetStudentId] = useState(defaultStudentId || '');
@@ -66,6 +80,21 @@ export default function ApplyModal({ course, university, defaultStudentId = '', 
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           
+          {!isStudentProfileComplete && (
+            <div className="p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-xs font-satoshi space-y-2">
+              <p className="font-jakarta font-bold text-sm">Complete Your Full Student Profile First</p>
+              <p>
+                Before applying, please fill out your complete personal, passport, address, academic, and IELTS profile in your Student Dashboard.
+              </p>
+              <a
+                href={ROUTES.STUDENT_DASHBOARD}
+                className="inline-block font-jakarta font-bold text-brand-primary hover:underline"
+              >
+                Go to Complete Profile →
+              </a>
+            </div>
+          )}
+
           {error && (
             <div className="p-4 rounded-md bg-brand-alert/10 border border-brand-alert/30 text-brand-alert text-xs font-satoshi flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />

@@ -36,17 +36,36 @@ export async function getProfile(req, res, next) {
  */
 export async function updateProfile(req, res, next) {
   try {
-    const { fullName, phone, nationality, passportNumber, academicHistory, englishTest, financials, preferences } = req.body;
+    const {
+      fullName,
+      phone,
+      dob,
+      gender,
+      maritalStatus,
+      presentAddress,
+      nationality,
+      passportNumber,
+      academicHistory,
+      workExperience,
+      englishTest,
+      financials,
+      preferences,
+    } = req.body;
 
     const updateFields = {};
-    if (fullName) updateFields.fullName = fullName;
-    if (phone) updateFields.phone = phone;
-    if (nationality) updateFields.nationality = nationality;
-    if (passportNumber) updateFields.passportNumber = passportNumber;
-    if (academicHistory) updateFields.academicHistory = academicHistory;
-    if (englishTest) updateFields.englishTest = englishTest;
-    if (financials) updateFields.financials = financials;
-    if (preferences) updateFields.preferences = preferences;
+    if (fullName !== undefined) updateFields.fullName = fullName;
+    if (phone !== undefined) updateFields.phone = phone;
+    if (dob !== undefined) updateFields.dob = dob;
+    if (gender !== undefined) updateFields.gender = gender;
+    if (maritalStatus !== undefined) updateFields.maritalStatus = maritalStatus;
+    if (presentAddress !== undefined) updateFields.presentAddress = presentAddress;
+    if (nationality !== undefined) updateFields.nationality = nationality;
+    if (passportNumber !== undefined) updateFields.passportNumber = passportNumber;
+    if (academicHistory !== undefined) updateFields.academicHistory = academicHistory;
+    if (workExperience !== undefined) updateFields.workExperience = workExperience;
+    if (englishTest !== undefined) updateFields.englishTest = englishTest;
+    if (financials !== undefined) updateFields.financials = financials;
+    if (preferences !== undefined) updateFields.preferences = preferences;
 
     const student = await Student.findByIdAndUpdate(req.user._id, updateFields, {
       new: true,

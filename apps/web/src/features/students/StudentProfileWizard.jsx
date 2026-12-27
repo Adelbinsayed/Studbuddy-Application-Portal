@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, ChevronRight, ChevronLeft, Save, GraduationCap, Award, DollarSign, Globe2 } from 'lucide-react';
+import { CheckCircle2, ChevronRight, ChevronLeft, Save, GraduationCap, Award, DollarSign, Globe2, User } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import GlassInput from '../../components/ui/GlassInput';
@@ -10,11 +10,20 @@ export default function StudentProfileWizard({ onComplete }) {
   const { data: profile, isLoading } = useStudentProfile();
   const updateProfileMutation = useUpdateProfile();
 
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(0);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState('');
 
   // Wizard Form State
+  const [personal, setPersonal] = useState({
+    fullName: '',
+    phone: '',
+    dob: '',
+    gender: 'Male',
+    maritalStatus: 'Unmarried',
+    passportNumber: '',
+    presentAddress: '',
+  });
   const [academic, setAcademic] = useState({
     level: 'HSC',
     institution: '',
@@ -41,6 +50,15 @@ export default function StudentProfileWizard({ onComplete }) {
   // Pre-fill existing profile data if available
   useEffect(() => {
     if (profile) {
+      setPersonal({
+        fullName: profile.fullName || '',
+        phone: profile.phone || '',
+        dob: profile.dob || '',
+        gender: profile.gender || 'Male',
+        maritalStatus: profile.maritalStatus || 'Unmarried',
+        passportNumber: profile.passportNumber || '',
+        presentAddress: profile.presentAddress || '',
+      });
       if (profile.academicHistory && profile.academicHistory.length > 0) {
         const last = profile.academicHistory[profile.academicHistory.length - 1];
         setAcademic({
@@ -75,10 +93,11 @@ export default function StudentProfileWizard({ onComplete }) {
   // Calculate completion percentage
   const calculateCompletion = () => {
     let completed = 0;
-    if (academic.institution && academic.gpa) completed += 30;
-    if (englishTest.score) completed += 30;
-    if (financials.proofOfFundsAmount) completed += 20;
-    if (preferences.countries.length > 0) completed += 20;
+    if (personal.fullName && personal.phone && personal.passportNumber && personal.presentAddress) completed += 25;
+    if (academic.institution && academic.gpa) completed += 25;
+    if (englishTest.score) completed += 20;
+    if (financials.proofOfFundsAmount) completed += 15;
+    if (preferences.countries.length > 0) completed += 15;
     return completed;
   };
 
@@ -86,7 +105,17 @@ export default function StudentProfileWizard({ onComplete }) {
     setSaveError('');
     try {
       let payload = {};
-      if (currentStep === 1) {
+      if (currentStep === 0) {
+        payload = {
+          fullName: personal.fullName,
+          phone: personal.phone,
+          dob: personal.dob,
+          gender: personal.gender,
+          maritalStatus: personal.maritalStatus,
+          passportNumber: personal.passportNumber,
+          presentAddress: personal.presentAddress,
+        };
+      } else if (currentStep === 1) {
         const existingHistory = Array.isArray(profile?.academicHistory) ? profile.academicHistory.slice(1) : [];
         payload = {
           academicHistory: [
@@ -172,8 +201,9 @@ export default function StudentProfileWizard({ onComplete }) {
       </div>
 
       {/* Step Indicator Tabs */}
-      <div className="grid grid-cols-4 gap-2 border-b border-brand-border pb-4">
+      <div className="grid grid-cols-5 gap-2 border-b border-brand-border pb-4">
         {[
+          { step: 0, label: 'Personal', icon: User },
           { step: 1, label: 'Academic', icon: GraduationCap },
           { step: 2, label: 'English', icon: Award },
           { step: 3, label: 'Financials', icon: DollarSign },
@@ -202,6 +232,76 @@ export default function StudentProfileWizard({ onComplete }) {
         <div className="p-3 bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-md text-xs font-satoshi font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           Step data saved successfully!
+        </div>
+      )}
+
+      {/* STEP 0: PERSONAL & PASSPORT DETAILS (Matches Agent Lead Form) */}
+      {currentStep === 0 && (
+        <div className="space-y-4">
+          <h3 className="font-jakarta font-bold text-lg text-brand-text flex items-center gap-2">
+            <User className="w-5 h-5 text-brand-primary" />
+            Step 1: Personal, Passport &amp; Contact Information
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <GlassInput
+              label="Full Name *"
+              value={personal.fullName}
+              onChange={(e) => setPersonal({ ...personal, fullName: e.target.value })}
+              required
+            />
+            <GlassInput
+              label="Mobile / Phone *"
+              placeholder="+880 17..."
+              value={personal.phone}
+              onChange={(e) => setPersonal({ ...personal, phone: e.target.value })}
+              required
+            />
+            <GlassInput
+              label="Date of Birth"
+              type="date"
+              value={personal.dob}
+              onChange={(e) => setPersonal({ ...personal, dob: e.target.value })}
+            />
+            <GlassInput
+              label="Passport Number *"
+              placeholder="e.g. A01234567"
+              value={personal.passportNumber}
+              onChange={(e) => setPersonal({ ...personal, passportNumber: e.target.value })}
+              required
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="font-satoshi font-medium text-sm text-brand-text block mb-1.5">Gender</label>
+              <select
+                value={personal.gender}
+                onChange={(e) => setPersonal({ ...personal, gender: e.target.value })}
+                className="w-full h-[48px] px-4 bg-brand-surface border border-brand-border rounded-md font-satoshi text-brand-text"
+              >
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="font-satoshi font-medium text-sm text-brand-text block mb-1.5">Marital Status</label>
+              <select
+                value={personal.maritalStatus}
+                onChange={(e) => setPersonal({ ...personal, maritalStatus: e.target.value })}
+                className="w-full h-[48px] px-4 bg-brand-surface border border-brand-border rounded-md font-satoshi text-brand-text"
+              >
+                <option value="Unmarried">Unmarried</option>
+                <option value="Married">Married</option>
+              </select>
+            </div>
+          </div>
+          <GlassInput
+            label="Present Address *"
+            placeholder="House, Road, Area, City"
+            value={personal.presentAddress}
+            onChange={(e) => setPersonal({ ...personal, presentAddress: e.target.value })}
+            required
+          />
         </div>
       )}
 
@@ -377,7 +477,7 @@ export default function StudentProfileWizard({ onComplete }) {
 
       {/* Wizard Footer Controls */}
       <div className="pt-6 border-t border-brand-border flex items-center justify-between gap-4">
-        {currentStep > 1 ? (
+        {currentStep > 0 ? (
           <GlassButton
             type="button"
             variant="outline"

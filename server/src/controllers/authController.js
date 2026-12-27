@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { User, Student, Agent } from '../models/User.js';
+import { User, Student, Agent, generateStudentId } from '../models/User.js';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { successResponse } from '../utils/apiResponse.js';
@@ -36,7 +36,7 @@ export async function register(req, res, next) {
 
     const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
-      throw new ApiError(409, 'An account with this email address already exists');
+      throw new ApiError(409, 'Email already in use');
     }
 
     const passwordHash = await User.hashPassword(password);
@@ -45,6 +45,7 @@ export async function register(req, res, next) {
     if (role === 'student') {
       if (!fullName) throw new ApiError(400, 'Full name is required for student registration');
       newUser = await Student.create({
+        studentId: generateStudentId(),
         email: email.toLowerCase(),
         passwordHash,
         fullName,

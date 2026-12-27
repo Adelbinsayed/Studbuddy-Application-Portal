@@ -143,6 +143,23 @@ export async function submitOfferByAdmin(req, res, next) {
 }
 
 /**
+ * Get All Students for Super Admin Dashboard (Search/Sort/Filter)
+ * GET /api/admin/students
+ */
+export async function getAllStudentsAdmin(req, res, next) {
+  try {
+    const students = await Student.find()
+      .select('-passwordHash')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return successResponse(res, students, 'Students fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
  * Get Full Student Profile & Applications for Super Admin
  * GET /api/admin/students/:id
  */

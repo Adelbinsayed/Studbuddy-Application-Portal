@@ -53,11 +53,21 @@ userSchema.statics.hashPassword = async function (password) {
 export const User = mongoose.model('User', userSchema);
 
 /**
+ * Generates a unique StudyBuddy Student ID (e.g. SB-26-482910)
+ */
+export function generateStudentId() {
+  const yr = String(new Date().getFullYear()).slice(-2);
+  const rand = Math.floor(100000 + Math.random() * 900000);
+  return `SB-${yr}-${rand}`;
+}
+
+/**
  * Student Discriminator Schema
  */
 export const Student = User.discriminator(
   'student',
   new Schema({
+    studentId: { type: String, unique: true, sparse: true, index: true },
     fullName: { type: String, required: true },
     phone: { type: String },
     nationality: { type: String, default: 'Bangladeshi' },

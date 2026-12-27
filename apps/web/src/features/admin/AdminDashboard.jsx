@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ShieldCheck, Send, CheckCircle2, UserCheck, DollarSign, History, Filter, Search, Building2, Plus, BookOpen, Eye, Mail } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { ShieldCheck, Send, CheckCircle2, UserCheck, DollarSign, History, Filter, Search, Building2, Plus, BookOpen, Eye, Mail, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../lib/routes';
 import GlassCard from '../../components/ui/GlassCard';
@@ -12,6 +12,7 @@ import AddCourseModal from './AddCourseModal';
 import { useUniversities } from '../../shared/api/useUniversities';
 import {
   useAdminApplications,
+  useAdminStudents,
   useForwardApplication,
   useForwardToStudent,
   usePendingAccounts,
@@ -26,11 +27,19 @@ import { formatBDT } from '../../shared/utils';
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('inbox');
   const [statusFilter, setStatusFilter] = useState('');
+  const [inboxSearch, setInboxSearch] = useState('');
+  const [inboxRouteFilter, setInboxRouteFilter] = useState('');
+  const [inboxSort, setInboxSort] = useState('newest');
+  const [stuSearch, setStuSearch] = useState('');
+  const [stuCountry, setStuCountry] = useState('');
+  const [stuLevel, setStuLevel] = useState('');
+  const [stuSort, setStuSort] = useState('newest');
   const [addUniModalOpen, setAddUniModalOpen] = useState(false);
   const [selectedUniForCourse, setSelectedUniForCourse] = useState(null);
   const [reviewApp, setReviewApp] = useState(null);
 
   const { data: appsResponse, isLoading: appsLoading } = useAdminApplications({ status: statusFilter });
+  const { data: adminStudents = [] } = useAdminStudents();
   const { data: pendingAccounts = [], isLoading: accountsLoading } = usePendingAccounts();
   const { data: commissions = [], isLoading: commsLoading } = useAdminCommissions();
   const { data: auditLogs = [], isLoading: logsLoading } = useAuditLogs();
@@ -45,6 +54,50 @@ export default function AdminDashboard() {
   const approveCommMutation = useApproveCommission();
 
   const applications = appsResponse?.data || [];
+
+  const filteredApplications = useMemo(() => {
+    const list = applications.filter((app) => {
+      const q = inboxSearch.trim().toLowerCase();
+      if (
+        q &&
+        !`${app.student?.fullName || ''} ${app.student?.email || ''} ${app.university?.name || ''} ${app.course?.name || ''}`
+          .toLowerCase()
+          .includes(q)
+      ) {
+        return false;
+      }
+      if (inboxRouteFilter && app.routePath !== inboxRouteFilter) return false;
+      return true;
+    });
+    return [...list].sort((a, b) => {
+      if (inboxSort === 'oldest') return new Date(a.createdAt) - new Date(b.createdAt);
+      if (inboxSort === 'student_az') return (a.student?.fullName || '').localeCompare(b.student?.fullName || '');
+      if (inboxSort === 'uni_az') return (a.university?.name || '').localeCompare(b.university?.name || '');
+      return new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt);
+    });
+  }, [applications, inboxSearch, inboxRouteFilter, inboxSort]);
+
+  const filteredStudents = useMemo(() => {
+    const list = adminStudents.filter((s) => {
+      const q = stuSearch.trim().toLowerCase();
+      if (
+        q &&
+        !`${s.studentId || ''} ${s.fullName || ''} ${s.email || ''} ${s.phone || ''}`
+          .toLowerCase()
+          .includes(q)
+      ) {
+        return false;
+      }
+      if (stuCountry && !(s.preferences?.countries || []).includes(stuCountry)) return false;
+      if (stuLevel && (s.academicHistory?.[0]?.level || '') !== stuLevel) return false;
+      return true;
+    });
+    return [...list].sort((a, b) => {
+      if (stuSort === 'name_az') return (a.fullName || '').localeCompare(b.fullName || '');
+      if (stuSort === 'gpa_desc') return (b.academicHistory?.[0]?.gpa || 0) - (a.academicHistory?.[0]?.gpa || 0);
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+  }, [adminStudents, stuSearch, stuCountry, stuLevel, stuSort]);
 
   const handleForward = async (appId) => {
     try {
@@ -128,6 +181,7 @@ export default function AdminDashboard() {
       <div className="flex border-b border-brand-border overflow-x-auto">
         {[
           { id: 'inbox', label: `Central Inbox (${applications.length})`, icon: Send },
+          { id: 'students', label: `Students (${adminStudents.length})`, icon: Users },
           { id: 'universities', label: `Universities & Catalog (${universities.length})`, icon: Building2 },
           { id: 'accounts', label: `Account Approvals (${pendingAccounts.length})`, icon: UserCheck },
           { id: 'commissions', label: `Commission Payouts (${commissions.length})`, icon: DollarSign },
@@ -162,12 +216,21 @@ export default function AdminDashboard() {
       {/* TAB 1: CENTRAL INBOX */}
       {activeTab === 'inbox' && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 max-w-xs">
-            <Filter className="w-4 h-4 text-brand-muted" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white p-4 rounded-xl border border-brand-border">
+            <div className="relative">
+              <Search className="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search student, email, university..."
+                value={inboxSearch}
+                onChange={(e) => setInboxSearch(e.target.value)}
+                className="w-full h-10 pl-9 pr-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs text-brand-text outline-none focus:border-brand-primary"
+              />
+            </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-[40px] px-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text"
+              className="h-10 px-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text"
             >
               <option value="">All Statuses</option>
               <option value="SUBMITTED">Submitted (Pending Forwarding)</option>
@@ -175,18 +238,29 @@ export default function AdminDashboard() {
               <option value="OFFER_RECEIVED">Offer Received</option>
               <option value="ENROLLED">Enrolled</option>
             </select>
-            {/* Application & Student Review Modal */}
-      {reviewApp && (
-        <ApplicationReviewModal
-          application={reviewApp}
-          onClose={() => setReviewApp(null)}
-        />
-      )}
-
-    </div>
+            <select
+              value={inboxRouteFilter}
+              onChange={(e) => setInboxRouteFilter(e.target.value)}
+              className="h-10 px-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text"
+            >
+              <option value="">All Route Paths</option>
+              <option value="VIA_ADMIN">VIA_ADMIN</option>
+              <option value="DIRECT_TO_UNIVERSITY">DIRECT_TO_UNIVERSITY</option>
+            </select>
+            <select
+              value={inboxSort}
+              onChange={(e) => setInboxSort(e.target.value)}
+              className="h-10 px-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text"
+            >
+              <option value="newest">Sort: Newest First</option>
+              <option value="oldest">Sort: Oldest First</option>
+              <option value="student_az">Sort: Student A–Z</option>
+              <option value="uni_az">Sort: University A–Z</option>
+            </select>
+          </div>
 
           <GlassCard className="p-0 overflow-hidden shadow-lg border-brand-border">
-            {applications.length === 0 ? (
+            {filteredApplications.length === 0 ? (
               <EmptyState
                 icon={Send}
                 title="No Applications in Central Inbox"
@@ -205,7 +279,7 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-border">
-                  {applications.map((app) => (
+                  {filteredApplications.map((app) => (
                     <tr key={app._id} className="hover:bg-brand-bgSubtle/50 transition-colors">
                       <td className="p-4">
                         <Link
@@ -289,6 +363,108 @@ export default function AdminDashboard() {
       )}
 
     </div>
+      )}
+
+      {/* TAB: STUDENTS DIRECTORY (Search / Sort / Filter) */}
+      {activeTab === 'students' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white p-4 rounded-xl border border-brand-border">
+            <div className="relative">
+              <Search className="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search by Student ID, name, email, phone..."
+                value={stuSearch}
+                onChange={(e) => setStuSearch(e.target.value)}
+                className="w-full h-10 pl-9 pr-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs text-brand-text outline-none focus:border-brand-primary"
+              />
+            </div>
+            <select
+              value={stuCountry}
+              onChange={(e) => setStuCountry(e.target.value)}
+              className="h-10 px-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text"
+            >
+              <option value="">All Target Countries</option>
+              {['Australia', 'Malaysia', 'Finland', 'China', 'South Korea', 'Hungary', 'Lithuania'].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <select
+              value={stuLevel}
+              onChange={(e) => setStuLevel(e.target.value)}
+              className="h-10 px-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text"
+            >
+              <option value="">All Academic Levels</option>
+              <option value="HSC">HSC</option>
+              <option value="A-Level">A-Level</option>
+              <option value="Bachelor">Bachelor</option>
+              <option value="Masters">Masters</option>
+            </select>
+            <select
+              value={stuSort}
+              onChange={(e) => setStuSort(e.target.value)}
+              className="h-10 px-3 bg-brand-surface border border-brand-border rounded font-satoshi text-xs font-semibold text-brand-text"
+            >
+              <option value="newest">Sort: Newest Registered</option>
+              <option value="name_az">Sort: Name A–Z</option>
+              <option value="gpa_desc">Sort: Highest GPA</option>
+            </select>
+          </div>
+
+          <GlassCard className="p-0 overflow-hidden shadow-lg border-brand-border">
+            {filteredStudents.length === 0 ? (
+              <div className="p-12 text-center font-satoshi text-sm text-brand-muted">
+                No students match your search or filter criteria.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left font-satoshi text-sm">
+                  <thead className="bg-brand-bgSubtle border-b border-brand-border font-jakarta font-bold text-xs text-brand-primary uppercase tracking-wider">
+                    <tr>
+                      <th className="p-4">Student ID</th>
+                      <th className="p-4">Name &amp; Email</th>
+                      <th className="p-4">Academic / IELTS</th>
+                      <th className="p-4">Target Country</th>
+                      <th className="p-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-brand-border">
+                    {filteredStudents.map((s) => (
+                      <tr key={s._id} className="hover:bg-brand-bgSubtle/50">
+                        <td className="p-4 font-mono text-xs font-bold text-brand-primary">
+                          {s.studentId || s._id?.slice(-6).toUpperCase()}
+                        </td>
+                        <td className="p-4">
+                          <Link
+                            to={ROUTES.ADMIN_STUDENT_DETAIL(s._id)}
+                            className="font-jakarta font-bold text-brand-primary hover:underline block"
+                          >
+                            {s.fullName}
+                          </Link>
+                          <div className="text-xs text-brand-muted">{s.email}</div>
+                        </td>
+                        <td className="p-4 text-xs">
+                          {s.academicHistory?.[0]?.level || '—'} (GPA {s.academicHistory?.[0]?.gpa ?? '—'}) • IELTS{' '}
+                          {s.englishTest?.score ?? '—'}
+                        </td>
+                        <td className="p-4 text-xs font-semibold">
+                          {s.preferences?.countries?.[0] || '—'}
+                        </td>
+                        <td className="p-4 text-right">
+                          <Link to={ROUTES.ADMIN_STUDENT_DETAIL(s._id)}>
+                            <GlassButton variant="outline" size="sm">
+                              <Eye className="w-3.5 h-3.5 mr-1" /> View Student
+                            </GlassButton>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </GlassCard>
+        </div>
       )}
 
       {/* TAB 2: ACCOUNT APPROVALS QUEUE */}

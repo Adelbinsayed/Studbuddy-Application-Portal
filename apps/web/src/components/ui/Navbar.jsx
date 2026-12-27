@@ -5,6 +5,27 @@ import { Logo, MonoTag, DepartureButton } from './DepartureAtoms';
 import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES, getDashboardRoute } from '../../lib/routes';
 import { VISA_COUNTRIES } from '../../shared/utils';
+import { useMailbox } from '../../shared/api/useMessages';
+
+function MailboxNavLink({ active }) {
+  const { data } = useMailbox();
+  const unreadCount = (data?.threads || []).filter((t) => t.isUnread).length;
+  return (
+    <Link
+      to={ROUTES.MAILBOX}
+      data-active={active}
+      className="u-sweep font-body font-semibold text-[13.5px] text-ink-soft hover:text-ink transition-colors pb-1 inline-flex items-center gap-1.5"
+    >
+      <Mail className="w-3.5 h-3.5 text-brand-primary" />
+      <span>Mailbox</span>
+      {unreadCount > 0 && (
+        <span className="px-1.5 py-0.5 rounded-full bg-stampred text-paper font-mono text-[10px] font-bold leading-none animate-pulse">
+          {unreadCount}
+        </span>
+      )}
+    </Link>
+  );
+}
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -155,16 +176,7 @@ export default function Navbar() {
               </Link>
             )}
 
-            {user && (
-              <Link
-                to={ROUTES.MAILBOX}
-                data-active={isActive('/mailbox')}
-                className="u-sweep font-body font-semibold text-[13.5px] text-ink-soft hover:text-ink transition-colors pb-1 inline-flex items-center gap-1.5"
-              >
-                <Mail className="w-3.5 h-3.5 text-brand-primary" />
-                Mailbox
-              </Link>
-            )}
+            {user && <MailboxNavLink active={isActive('/mailbox')} />}
           </nav>
 
           {/* Desktop Right CTAs */}

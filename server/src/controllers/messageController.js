@@ -22,6 +22,85 @@ function canAccessThread(application, user) {
 }
 
 /**
+ * Get Mailbox (All Email Threads Accessible to the Logged-In User)
+ * GET /api/threads/mailbox
+ */
+export async function getMailbox(req, res, next) {
+  try {
+    const user = req.user;
+    const appQuery = {};
+    if (user.role === 'student') {
+      appQuery.student = user._id;
+    } else if (user.role === 'agent') {
+      appQuery.submittedByAgent = user._id;
+    } else if (user.role === 'university') {
+      if (!user.university) return successResponse(res, { threads: [], applications: [] }, 'Mailbox fetched');
+      appQuery.university = user.university;
+    }
+
+    const apps = await Application.find(appQuery)
+      .populate('university', 'name country city')
+      .populate('course', 'name level')
+      .populate('student', 'fullName email')
+      .populate('submittedByAgent', 'agencyName email')
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    const visibleApps =
+      user.role === 'university'
+        ? apps.filter((a) => !(a.routePath === 'VIA_ADMIN' && a.status === 'SUBMITTED'))
+        : apps;
+
+    const appIds = visibleApps.map((a) => String(a._id));
+    const allThreads = await MessageThread.find()
+      .populate('messages.sender', 'fullName agencyName email role')
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    const appMap = new Map(visibleApps.map((a) => [String(a._id), a]));
+    const threads = allThreads
+      .filter((t) => appIds.includes(String(t.application)) && (t.messages?.length || 0) > 0)
+      .map((t) => ({
+        ...t,
+        applicationData: appMap.get(String(t.application)) || null,
+        isUnread: !(t.readBy || []).some((id) => String(id) === String(user._id)),
+      }));
+
+    return successResponse(res, { threads, applications: visibleApps }, 'Mailbox fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Mark an email thread as read by the current user
+ * POST /api/threads/:applicationId/read
+ */
+export async function markThreadRead(req, res, next) {
+  try {
+    const { applicationId } = req.params;
+    const user = req.user;
+    const application = await Application.findById(applicationId);
+    if (!application) throw new ApiError(404, 'Application not found');
+    if (!canAccessThread(application, user)) {
+      throw new ApiError(403, 'Access denied');
+    }
+
+    const thread = await MessageThread.findOne({ application: applicationId });
+    if (thread) {
+      const readBy = (thread.readBy || []).map(String);
+      if (!readBy.includes(String(user._id))) {
+        thread.readBy = [...(thread.readBy || []), user._id];
+        await thread.save();
+      }
+    }
+    return successResponse(res, { ok: true }, 'Marked as read');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
  * Get or initialize Message Thread for an Application
  * GET /api/threads/:applicationId
  * ACCESS CONTROL: Must be participant (student, agent, linked university) or Admin!
@@ -71,7 +150,7 @@ export async function getThread(req, res, next) {
 export async function sendMessage(req, res, next) {
   try {
     const { applicationId } = req.params;
-    const { text, fileUrl } = req.body;
+    const { text, subject, fileUrl } = req.body;
     const user = req.user;
 
     if (!text) throw new ApiError(400, 'Message text is required');
@@ -92,12 +171,19 @@ export async function sendMessage(req, res, next) {
       thread = await MessageThread.create({
         application: applicationId,
         participants,
+        subject: subject || '',
+        readBy: [user._id],
         messages: [],
       });
     }
 
+    if (subject && !thread.subject) {
+      thread.subject = subject;
+    }
+    thread.readBy = [user._id];
     thread.messages.push({
       sender: user._id,
+      subject: subject || thread.subject || '',
       text,
       fileUrl: fileUrl || '',
       sentAt: new Date(),

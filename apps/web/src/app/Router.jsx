@@ -23,6 +23,8 @@ import AgentDashboard from '../features/agents/AgentDashboard';
 import AgentStudentDetailPage from '../features/agents/AgentStudentDetailPage';
 import UniversityInboxPage from '../features/university-portal/UniversityInboxPage';
 import AdminDashboard from '../features/admin/AdminDashboard';
+import AdminStudentDetailPage from '../features/admin/AdminStudentDetailPage';
+import MailboxPage from '../features/mailbox/MailboxPage';
 
 export default function AppRouter() {
   return (
@@ -63,6 +65,12 @@ export default function AppRouter() {
             {/* Admin Protected Routes */}
             <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
               <Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminDashboard />} />
+              <Route path={ROUTES.ADMIN_STUDENT_DETAIL()} element={<AdminStudentDetailPage />} />
+            </Route>
+
+            {/* Shared Email Mailbox Route (All Authenticated Roles) */}
+            <Route element={<ProtectedRoute allowedRoles={['student', 'agent', 'university', 'admin']} />}>
+              <Route path={ROUTES.MAILBOX} element={<MailboxPage />} />
             </Route>
 
             {/* Fallback 404 Catch-all */}

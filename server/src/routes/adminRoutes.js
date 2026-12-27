@@ -3,6 +3,8 @@ import {
   getAllApplications,
   forwardApplicationToUniversity,
   forwardOfferToStudent,
+  submitOfferByAdmin,
+  getStudentByIdAdmin,
   getPendingAccounts,
   approveAccount,
   getAllCommissions,
@@ -24,6 +26,8 @@ router.use(authMiddleware, rbacMiddleware('admin'));
 router.get('/applications', getAllApplications);
 router.post('/applications/:id/forward-to-university', forwardApplicationToUniversity);
 router.post('/applications/:id/forward-to-student', forwardOfferToStudent);
+router.post('/applications/:id/submit-offer', submitOfferByAdmin);
+router.get('/students/:id', getStudentByIdAdmin);
 router.post('/universities/:id/staff', createUniversityStaff);
 router.patch('/universities/:id/routing', updateUniversityRouting);
 router.patch('/students/:id/routing-override', updateStudentRoutingOverride);

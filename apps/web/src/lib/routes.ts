@@ -30,10 +30,14 @@ export const ROUTES = {
 
   // Admin Routes
   ADMIN_DASHBOARD: '/admin/dashboard',
+  ADMIN_STUDENT_DETAIL: (id: string = ':id') => `/admin/students/${id}`,
   ADMIN_INBOX: '/admin/inbox',
   ADMIN_ROUTING: '/admin/routing',
   ADMIN_UNIVERSITIES: '/admin/universities',
   ADMIN_COMMISSIONS: '/admin/commissions',
+
+  // Shared Mailbox Route
+  MAILBOX: '/mailbox',
 } as const;
 
 /**

@@ -21,6 +21,16 @@ const messageThreadSchema = new Schema(
         ref: 'User',
       },
     ],
+    subject: {
+      type: String,
+      default: '',
+    },
+    readBy: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
     messages: [
       {
         sender: {
@@ -28,6 +38,7 @@ const messageThreadSchema = new Schema(
           ref: 'User',
           required: true,
         },
+        subject: { type: String, default: '' },
         text: {
           type: String,
           required: true,

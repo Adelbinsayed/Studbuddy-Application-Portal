@@ -109,6 +109,36 @@ export function useCreateUniversityStaff() {
   });
 }
 
+export function useAdminStudentDetail(id) {
+  return useQuery({
+    queryKey: ['adminStudent', id],
+    queryFn: async () => {
+      const response = await axiosClient.get(`/admin/students/${id}`);
+      return response.data.data; // { student, applications }
+    },
+    enabled: !!id,
+  });
+}
+
+export function useSubmitAdminOffer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, offerLetterUrl, note, scholarshipNote }) => {
+      const response = await axiosClient.post(`/admin/applications/${id}/submit-offer`, {
+        offerLetterUrl,
+        note,
+        scholarshipNote,
+      });
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminApplications'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStudent'] });
+      queryClient.invalidateQueries({ queryKey: ['auditLogs'] });
+    },
+  });
+}
+
 export function useForwardToStudent() {
   const queryClient = useQueryClient();
   return useMutation({

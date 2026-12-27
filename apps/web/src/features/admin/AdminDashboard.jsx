@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Send, CheckCircle2, UserCheck, DollarSign, History, Filter, Search, Building2, Plus, BookOpen, Eye } from 'lucide-react';
+import { ShieldCheck, Send, CheckCircle2, UserCheck, DollarSign, History, Filter, Search, Building2, Plus, BookOpen, Eye, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '../../lib/routes';
 import GlassCard from '../../components/ui/GlassCard';
 import GlassButton from '../../components/ui/GlassButton';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -206,7 +208,12 @@ export default function AdminDashboard() {
                   {applications.map((app) => (
                     <tr key={app._id} className="hover:bg-brand-bgSubtle/50 transition-colors">
                       <td className="p-4">
-                        <div className="font-jakarta font-bold text-brand-text">{app.student?.fullName}</div>
+                        <Link
+                          to={ROUTES.ADMIN_STUDENT_DETAIL(app.student?._id)}
+                          className="font-jakarta font-bold text-brand-primary hover:underline block"
+                        >
+                          {app.student?.fullName}
+                        </Link>
                         <div className="text-xs text-brand-muted">{app.course?.name}</div>
                       </td>
                       <td className="p-4 font-medium text-brand-text">{app.university?.name}</td>
@@ -219,15 +226,19 @@ export default function AdminDashboard() {
                         <StatusBadge status={app.status} />
                       </td>
                       <td className="p-4 text-right">
-                        <div className="inline-flex items-center gap-2 justify-end">
-                          <GlassButton
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setReviewApp(app)}
-                          >
-                            <Eye className="w-3.5 h-3.5 mr-1" />
-                            Review
-                          </GlassButton>
+                        <div className="inline-flex items-center gap-2 justify-end flex-wrap">
+                          <Link to={ROUTES.ADMIN_STUDENT_DETAIL(app.student?._id)}>
+                            <GlassButton variant="outline" size="sm">
+                              <Eye className="w-3.5 h-3.5 mr-1" />
+                              Student &amp; Offer
+                            </GlassButton>
+                          </Link>
+                          <Link to={`${ROUTES.MAILBOX}?appId=${app._id}`}>
+                            <GlassButton variant="outline" size="sm">
+                              <Mail className="w-3.5 h-3.5 mr-1" />
+                              Email
+                            </GlassButton>
+                          </Link>
                           {app.status === 'SUBMITTED' ? (
                             <GlassButton
                               variant="secondary"

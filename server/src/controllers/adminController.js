@@ -92,6 +92,79 @@ export async function forwardApplicationToUniversity(req, res, next) {
 }
 
 /**
+ * Submit Offer Letter Directly by Super Admin (e.g., Non-Partner University for Agent or Direct Student)
+ * POST /api/admin/applications/:id/submit-offer
+ */
+export async function submitOfferByAdmin(req, res, next) {
+  try {
+    const { offerLetterUrl, note, scholarshipNote } = req.body;
+    const app = await Application.findById(req.params.id)
+      .populate('student', 'fullName email')
+      .populate('university', 'name');
+
+    if (!app) throw new ApiError(404, 'Application not found');
+
+    const beforeState = app.status;
+    app.status = 'OFFER_RECEIVED';
+    if (offerLetterUrl !== undefined) {
+      app.offerLetterUrl = offerLetterUrl;
+    }
+    app.statusHistory.push({
+      status: 'OFFER_RECEIVED',
+      changedBy: req.user._id,
+      note:
+        note ||
+        `Offer letter submitted by StudyBuddy Admin${scholarshipNote ? ` (${scholarshipNote})` : ''}`,
+      at: new Date(),
+    });
+
+    await app.save();
+
+    await AuditLog.create({
+      actor: req.user._id,
+      action: 'ADMIN_SUBMIT_OFFER',
+      targetEntity: 'Application',
+      targetId: app._id,
+      beforeState: { status: beforeState },
+      afterState: { status: 'OFFER_RECEIVED', offerLetterUrl: app.offerLetterUrl },
+      note: `Admin submitted offer letter for ${app.student?.fullName} (${app.university?.name})`,
+    });
+
+    sendEmail({
+      to: app.student?.email || 'student@example.com',
+      subject: `Offer Letter Received: ${app.university?.name}`,
+      html: `<h3>Offer Letter Received</h3><p>Your offer letter from <strong>${app.university?.name}</strong> is ready in your portal.${scholarshipNote ? ` Note: ${scholarshipNote}` : ''}</p>`,
+    });
+
+    return successResponse(res, app, 'Offer letter submitted successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Get Full Student Profile & Applications for Super Admin
+ * GET /api/admin/students/:id
+ */
+export async function getStudentByIdAdmin(req, res, next) {
+  try {
+    const student = await Student.findById(req.params.id).select('-passwordHash').lean();
+    if (!student) throw new ApiError(404, 'Student not found');
+
+    const applications = await Application.find({ student: student._id })
+      .populate('university', 'name country city logoUrl')
+      .populate('course', 'name level tuitionPerYear')
+      .populate('submittedByAgent', 'agencyName email')
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    return successResponse(res, { student, applications }, 'Student details fetched');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
  * Get Pending Accounts Queue (Agents & University Staff)
  * GET /api/admin/accounts
  */

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Phone, LogOut, User as UserIcon, ChevronDown } from 'lucide-react';
+import { Menu, X, Phone, LogOut, User as UserIcon, ChevronDown, Mail } from 'lucide-react';
 import { Logo, MonoTag, DepartureButton } from './DepartureAtoms';
 import { tokenStorage } from '../../lib/tokenStorage';
 import { ROUTES, getDashboardRoute } from '../../lib/routes';
@@ -152,6 +152,17 @@ export default function Navbar() {
                 className="u-sweep font-body font-semibold text-[13.5px] text-ink-soft hover:text-ink transition-colors pb-1"
               >
                 My Applications
+              </Link>
+            )}
+
+            {user && (
+              <Link
+                to={ROUTES.MAILBOX}
+                data-active={isActive('/mailbox')}
+                className="u-sweep font-body font-semibold text-[13.5px] text-ink-soft hover:text-ink transition-colors pb-1 inline-flex items-center gap-1.5"
+              >
+                <Mail className="w-3.5 h-3.5 text-brand-primary" />
+                Mailbox
               </Link>
             )}
           </nav>

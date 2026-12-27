@@ -145,6 +145,64 @@ export async function getStudentLeads(req, res, next) {
 }
 
 /**
+ * Update an Agent's Student Lead
+ * PATCH /api/agents/students/:id
+ */
+export async function updateStudentLead(req, res, next) {
+  try {
+    const query =
+      req.user.role === 'admin'
+        ? { _id: req.params.id }
+        : { _id: req.params.id, createdByAgent: req.user._id };
+
+    const student = await Student.findOne(query);
+    if (!student) {
+      throw new ApiError(404, 'Student lead not found');
+    }
+
+    const {
+      fullName,
+      phone,
+      dob,
+      gender,
+      maritalStatus,
+      passportNumber,
+      presentAddress,
+      academicHistory,
+      englishTest,
+      preferences,
+      crmMetadata,
+    } = req.body;
+
+    if (fullName !== undefined) student.fullName = fullName;
+    if (phone !== undefined) student.phone = phone;
+    if (dob !== undefined) student.dob = dob;
+    if (gender !== undefined) student.gender = gender;
+    if (maritalStatus !== undefined) student.maritalStatus = maritalStatus;
+    if (passportNumber !== undefined) student.passportNumber = passportNumber;
+    if (presentAddress !== undefined) student.presentAddress = presentAddress;
+    if (Array.isArray(academicHistory)) student.academicHistory = academicHistory;
+    if (englishTest && typeof englishTest === 'object') {
+      student.englishTest = { ...(student.englishTest || {}), ...englishTest };
+    }
+    if (preferences && typeof preferences === 'object') {
+      student.preferences = { ...(student.preferences || {}), ...preferences };
+    }
+    if (crmMetadata && typeof crmMetadata === 'object') {
+      student.crmMetadata = { ...(student.crmMetadata || {}), ...crmMetadata };
+    }
+
+    await student.save();
+    const studentObj = student.toObject ? student.toObject() : { ...student };
+    delete studentObj.passwordHash;
+
+    return successResponse(res, studentObj, 'Student lead updated successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
  * Get Agent's Submitted Applications
  * GET /api/agents/applications
  */
@@ -153,11 +211,56 @@ export async function getAgentApplications(req, res, next) {
     const applications = await Application.find({ submittedByAgent: req.user._id })
       .populate('university', 'name country city logoUrl')
       .populate('course', 'name level tuitionPerYear')
-      .populate('student', 'fullName email phone')
+      .populate('student', 'fullName email phone passportNumber presentAddress academicHistory englishTest preferences')
       .sort({ updatedAt: -1 })
       .lean();
 
     return successResponse(res, applications, 'Agent applications fetched');
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Update an Agent's Submitted Application (Intake / SOP / Note)
+ * PATCH /api/agents/applications/:id
+ */
+export async function updateAgentApplication(req, res, next) {
+  try {
+    const query =
+      req.user.role === 'admin'
+        ? { _id: req.params.id }
+        : { _id: req.params.id, submittedByAgent: req.user._id };
+
+    const app = await Application.findOne(query);
+    if (!app) {
+      throw new ApiError(404, 'Application not found');
+    }
+
+    const { intake, sopText, note } = req.body;
+    if (intake !== undefined) app.intake = intake;
+    if (sopText !== undefined) app.sopText = sopText;
+    if (note) {
+      app.statusHistory = [
+        ...(app.statusHistory || []),
+        {
+          status: app.status,
+          changedBy: req.user._id,
+          note,
+          at: new Date(),
+        },
+      ];
+    }
+
+    await app.save();
+
+    const populated = await Application.findById(app._id)
+      .populate('university', 'name country city logoUrl')
+      .populate('course', 'name level tuitionPerYear')
+      .populate('student', 'fullName email phone passportNumber presentAddress academicHistory englishTest preferences')
+      .lean();
+
+    return successResponse(res, populated, 'Application updated successfully');
   } catch (error) {
     next(error);
   }

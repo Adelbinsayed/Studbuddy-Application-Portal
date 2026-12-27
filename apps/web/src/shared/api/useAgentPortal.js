@@ -24,6 +24,20 @@ export function useCreateLead() {
   });
 }
 
+export function useUpdateLead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, data }) => {
+      const response = await axiosClient.patch(`/agents/students/${id}`, data);
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['agentLeads'] });
+      queryClient.invalidateQueries({ queryKey: ['agentApplications'] });
+    },
+  });
+}
+
 export function useAgentCommissions() {
   return useQuery({
     queryKey: ['agentCommissions'],
@@ -40,6 +54,19 @@ export function useAgentApplications() {
     queryFn: async () => {
       const response = await axiosClient.get('/agents/applications');
       return response.data.data;
+    },
+  });
+}
+
+export function useUpdateAgentApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, data }) => {
+      const response = await axiosClient.patch(`/agents/applications/${id}`, data);
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['agentApplications'] });
     },
   });
 }
